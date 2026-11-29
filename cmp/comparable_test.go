@@ -310,12 +310,10 @@ func TestComparable_DefaultOptions(t *testing.T) {
 	comps := slices.Concat(
 		testtypes.UniquePairsPrimitiveIntegerZeroValues,
 		testtypes.UniquePairsPrimitiveFloatZeroValues,
-		testtypes.UniquePairsPrimitiveStringZeroValues,
 		// default compare options treat Go type definitions as their
 		// underlying primitive type.
 		testtypes.UniquePairsPrimitiveTypeDefIntegerZeroValues,
 		testtypes.UniquePairsPrimitiveTypeDefFloatZeroValues,
-		testtypes.UniquePairsPrimitiveTypeDefStringZeroValues,
 		[][2]any{
 			// when either argument to Compare is nil, returns true.
 			{nil, 1},
@@ -416,6 +414,13 @@ func TestComparable_NoResolveTypeDef(t *testing.T) {
 		// func and channel types are not comparable to each other.
 		{func() {}, 1},
 		{make(chan int, 0), 1},
+		// string and []byte type definitions are not comparable when
+		// NoResolveTypeDef is true.
+		{"foo", testtypes.MyStringType("foo")},
+		{testtypes.MyStringType("foo"), []byte("foo")},
+		{testtypes.MyByteArrayType("foo"), []byte("foo")},
+		{testtypes.MyByteArrayType("foo"), "foo"},
+		{testtypes.MyByteArrayType("foo"), testtypes.MyStringType("foo")},
 		// NoResolveTypeDef causes Go type definitions to not be comparable as
 		// their underlying primitive type.
 		{testtypes.MyIntType(0), 0},
@@ -453,10 +458,11 @@ func TestComparable_NoResolveTypeDef(t *testing.T) {
 	comps := slices.Concat(
 		testtypes.UniquePairsPrimitiveIntegerZeroValues,
 		testtypes.UniquePairsPrimitiveFloatZeroValues,
-		testtypes.UniquePairsPrimitiveStringZeroValues,
 		[][2]any{
 			// when either argument to Compare is nil, returns true.
 			{nil, 1},
+			// string and []byte are comparable.
+			{"foo", []byte("foo")},
 			// slices of primitives are comparable if the element type is
 			// comparable.
 			{[]string{"1"}, []int{1}},
@@ -594,10 +600,17 @@ func TestComparable_NoCast(t *testing.T) {
 
 	comps := slices.Concat(
 		// string and []byte are considered the same even when NoCast.
-		testtypes.UniquePairsPrimitiveStringZeroValues,
 		[][2]any{
 			// when either argument to Compare is nil, returns true.
 			{nil, 1},
+			// string and []byte and type definitions over string and []byte
+			// are always comparable.
+			{"foo", []byte("foo")},
+			{"foo", testtypes.MyStringType("foo")},
+			{testtypes.MyStringType("foo"), []byte("foo")},
+			{testtypes.MyByteArrayType("foo"), []byte("foo")},
+			{testtypes.MyByteArrayType("foo"), "foo"},
+			{testtypes.MyByteArrayType("foo"), testtypes.MyStringType("foo")},
 			// NoCast triggers exact integer sign and size matching, but
 			// type definitions are first resolved to their underlying type.
 			// of whether the argument is a type definition.
@@ -735,8 +748,6 @@ func TestComparable_NoConvert(t *testing.T) {
 		// size and sign don't matter for NoConvert.
 		testtypes.UniquePairsPrimitiveIntegerZeroValues,
 		testtypes.UniquePairsPrimitiveFloatZeroValues,
-		// string and []byte are considered the same.
-		testtypes.UniquePairsPrimitiveStringZeroValues,
 		[][2]any{
 			// when either argument to Compare is nil, returns true.
 			{nil, 1},
@@ -744,6 +755,14 @@ func TestComparable_NoConvert(t *testing.T) {
 			{int(0), int8(0)},
 			{int(9), uint(0)},
 			{int32(0), int64(0)},
+			// string and []byte and type definitions over string and []byte
+			// are always comparable.
+			{"foo", []byte("foo")},
+			{"foo", testtypes.MyStringType("foo")},
+			{testtypes.MyStringType("foo"), []byte("foo")},
+			{testtypes.MyByteArrayType("foo"), []byte("foo")},
+			{testtypes.MyByteArrayType("foo"), "foo"},
+			{testtypes.MyByteArrayType("foo"), testtypes.MyStringType("foo")},
 			// NoConvert triggers exact integer sign and size matching, but
 			// type definitions are first resolved to their underlying type.
 			// of whether the argument is a type definition.

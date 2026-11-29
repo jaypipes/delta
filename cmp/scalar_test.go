@@ -37,7 +37,8 @@ func TestComparable_Scalar_TypeDefinitions(t *testing.T) {
 	assert.False(cmp.Comparable(itd, uitd, cmp.NoCast))
 	assert.True(cmp.Comparable(itd, uitd, cmp.NoConvert))
 
-	// Byte arrays are special since they are both scalars and slices.
+	// Byte arrays are special since they comparable to both scalars and
+	// slices of scalars.
 	batd := testtypes.MyByteArrayType("foo")
 	ba := []byte("foo")
 	std := testtypes.MyStringType("foo")
@@ -569,33 +570,6 @@ func TestComparable_Scalar_String(t *testing.T) {
 		exp  bool
 	}
 	cases := []tc{}
-	for _, pair := range testtypes.UniquePairsPrimitiveStringZeroValues {
-		// string primitives are comparable to other string primitives
-		// regardless of options provided.
-		cases = append(
-			cases,
-			tc{
-				a: pair[0], b: pair[1],
-				exp: true,
-			},
-		)
-		cases = append(
-			cases,
-			tc{
-				a: pair[0], b: pair[1],
-				opts: []cmp.Option{cmp.NoConvert},
-				exp:  true,
-			},
-		)
-		cases = append(
-			cases,
-			tc{
-				a: pair[0], b: pair[1],
-				opts: []cmp.Option{cmp.NoCast},
-				exp:  true,
-			},
-		)
-	}
 
 	// Integer primitives can be compared to string primitives as long as
 	// neither the no cast option or no convert options are passed.
@@ -647,6 +621,31 @@ func TestComparable_Scalar_String(t *testing.T) {
 			},
 		)
 	}
+
+	// Byte array primitives can always be compared to string primitives.
+	cases = append(
+		cases,
+		tc{
+			a: []byte("foo"), b: "foo",
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []byte("foo"), b: "foo",
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []byte("foo"), b: "foo",
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
 
 	// Bool primitives can be compared to string primitives only when neither
 	// the no cast or no convert options are provided.

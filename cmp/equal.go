@@ -49,41 +49,72 @@ func equal(a any, b any, opts Options) bool {
 		return false
 	}
 
-	aIsScalar := types.IsScalar(a)
-	bIsScalar := types.IsScalar(b)
+	aIsPrim := types.IsPrimitive(a)
+	bIsPrim := types.IsPrimitive(b)
 
-	aIsSlice := types.IsSlice(a)
-	bIsSlice := types.IsSlice(b)
+	if aIsPrim && bIsPrim {
+		return equalScalars(a, b, opts)
+	}
 
-	// Both `string` and `MyByteArrayType` are scalars.  However, `string`
-	// is not a slice, but `MyByteArrayType` *is* a slice.
-	//
-	// Here, we check to see if we are comparing a `[]string` (or
-	// `[]MyByteArrayType`) with a `MyByteArrayType` and return false if
-	// so.
-	aIsBATD := types.IsByteArrayTypeDef(a)
-	bIsBATD := types.IsByteArrayTypeDef(b)
+	aIsTD := types.IsTypeDef(a)
+	bIsTD := types.IsTypeDef(b)
+
+	ar := a
+	br := b
+
+	if aIsTD || bIsTD {
+		if opts.NoResolveTypeDef {
+			return false
+		}
+		if aIsTD {
+			ar = types.ResolveTypeDef(a)
+		}
+		if bIsTD {
+			br = types.ResolveTypeDef(b)
+		}
+	}
+
+	// Note that a `[]byte` or a type definition over `[]byte` is comparable to
+	// slices of scalars AND scalars themselves. Which is why we use the below
+	// switch logic to handle comparisons between byte arrays, standard scalars
+	// and slices.
+
+	aIsBA := types.IsByteArray(ar)
+	bIsBA := types.IsByteArray(br)
+
+	if aIsBA && bIsBA {
+		return equalSlices(ar, br, opts)
+	}
+
+	aIsScalar := types.IsScalar(ar)
+	bIsScalar := types.IsScalar(br)
 
 	switch {
+	case aIsBA && bIsScalar:
+		return equalScalars(ar, br, opts)
+	case bIsBA && aIsScalar:
+		return equalScalars(ar, br, opts)
 	case aIsScalar && bIsScalar:
-		return equalScalars(a, b, opts)
-	case aIsScalar && bIsBATD:
-		return equalScalars(a, b, opts)
-	case bIsScalar && aIsBATD:
-		return equalScalars(a, b, opts)
-	case aIsSlice && bIsSlice:
-		return equalSlices(a, b, opts)
-	case aIsSlice && bIsBATD:
-		return equalSlices(a, b, opts)
-	case bIsSlice && aIsBATD:
-		return equalSlices(a, b, opts)
-	case aIsSlice || bIsSlice:
+		return equalScalars(ar, br, opts)
+	case aIsScalar || bIsScalar:
+		// You cannot compare a scalar to a non scalar, so if only one argument
+		// is a scalar, we don't need to go any further.
+		return false
+	}
+
+	aIsSlice := types.IsSlice(ar)
+	bIsSlice := types.IsSlice(br)
+
+	if aIsSlice && bIsSlice {
+		return equalSlices(ar, br, opts)
+	}
+
+	if aIsSlice || bIsSlice {
 		// You cannot compare a slice to a non slice, so if only one argument
 		// is a slice, we don't need to go any further.
 		return false
 	}
 
 	// If we get here, both a and b must be Record types.
-	// TODO
-	return equalRecords(a, b, opts)
+	return equalRecords(ar, br, opts)
 }

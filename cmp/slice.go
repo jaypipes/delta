@@ -10,175 +10,16 @@ import (
 
 // comparableSlices returns true if the two supplied slices are comparable per
 // the supplied Options.
+//
+// Any type definition arguments will have already been resolved to their
+// underlying slice of primitives.
 func comparableSlices(a any, b any, opts Options) bool {
-	aIsSliceScalar := types.IsSliceScalar(a)
-	bIsSliceScalar := types.IsSliceScalar(b)
-
-	if aIsSliceScalar && bIsSliceScalar {
-		return comparableSliceScalars(a, b, opts)
-	}
-
-	// You cannot compare a slice of scalar to a slice of non-scalar, so if
-	// only one argument is a slice of scalar, we don't need to go any further.
-	if aIsSliceScalar || bIsSliceScalar {
+	elA := types.SliceElementZeroValue(a)
+	elB := types.SliceElementZeroValue(b)
+	if elA == nil || elB == nil {
 		return false
 	}
-
-	if opts.NoResolveTypeDef || opts.NoCast || opts.NoConvert {
-		return false
-	}
-	return convert.Convertible(a, b)
-}
-
-// comparableSlices returns true if the two supplied slices are comparable per
-// the supplied Options.
-func comparableSliceScalars(a any, b any, opts Options) bool {
-	aIsSlicePrim := types.IsSlicePrimitive(a)
-	bIsSlicePrim := types.IsSlicePrimitive(b)
-
-	if aIsSlicePrim && bIsSlicePrim {
-		return comparableSlicePrimitives(a, b, opts)
-	}
-
-	if opts.NoResolveTypeDef {
-		return false
-	}
-
-	// One or both of the supplied slices of scalars are slices of primitive
-	// type defs. Resolve to the slice of underlying primitive and compare
-	// those.
-
-	ap := a
-	aIsSlicePrimTypeDef := types.IsSlicePrimitiveTypeDef(a)
-	if aIsSlicePrimTypeDef {
-		ap = types.SliceUnderlyingPrimitive(a)
-	}
-
-	bp := b
-	bIsSlicePrimTypeDef := types.IsSlicePrimitiveTypeDef(b)
-	if bIsSlicePrimTypeDef {
-		bp = types.SliceUnderlyingPrimitive(b)
-	}
-	return comparableSlicePrimitives(ap, bp, opts)
-}
-
-// comparableSlicePrimitives returns true if the two supplied slices of
-// primitives are comparable per the supplied Options.
-func comparableSlicePrimitives(a any, b any, opts Options) bool {
-	if opts.NoConvert {
-		return comparableSlicePrimitivesNoConvert(a, b)
-	}
-	return convert.Convertible(a, b)
-}
-
-// comparableSlicePrimitivesNoConvert returns true if the two supplied slices
-// of primitives are comparable with no type conversion.
-func comparableSlicePrimitivesNoConvert(a any, b any) bool {
-	switch a.(type) {
-	case []int:
-		switch b.(type) {
-		case []int:
-			return true
-		default:
-			return false
-		}
-	case []int8:
-		switch b.(type) {
-		case []int8:
-			return true
-		default:
-			return false
-		}
-	case []int16:
-		switch b.(type) {
-		case []int16:
-			return true
-		default:
-			return false
-		}
-	// Note that rune is a type alias for int32
-	case []int32:
-		switch b.(type) {
-		case []int32:
-			return true
-		default:
-			return false
-		}
-	case []int64:
-		switch b.(type) {
-		case []int64:
-			return true
-		default:
-			return false
-		}
-	case []uint:
-		switch b.(type) {
-		case []uint:
-			return true
-		default:
-			return false
-		}
-	// Note that byte is a type alias for uint8
-	case []uint8:
-		switch b.(type) {
-		case []uint8:
-			return true
-		default:
-			return false
-		}
-	case []uint16:
-		switch b.(type) {
-		case []uint16:
-			return true
-		default:
-			return false
-		}
-	case []uint32:
-		switch b.(type) {
-		case []uint32:
-			return true
-		default:
-			return false
-		}
-	case []uint64:
-		switch b.(type) {
-		case []uint64:
-			return true
-		default:
-			return false
-		}
-	// []string is just a slice of immutable []byte
-	case []string, [][]byte:
-		switch b.(type) {
-		case []string, [][]byte:
-			return true
-		default:
-			return false
-		}
-	case []float32:
-		switch b.(type) {
-		case []float32:
-			return true
-		default:
-			return false
-		}
-	case []float64:
-		switch b.(type) {
-		case []float64:
-			return true
-		default:
-			return false
-		}
-	case []bool:
-		switch b.(type) {
-		case []bool:
-			return true
-		default:
-			return false
-		}
-	default:
-		return false
-	}
+	return comparableAny(elA, elB, opts)
 }
 
 // compareSlices returns 0 if the value of the supplied slices are equal per
@@ -199,6 +40,11 @@ func equalSlices(a any, b any, opts Options) bool {
 		return equalSliceScalars(a, b, opts)
 	}
 
+	// We can compare a slice of []byte to a slice of string, though.
+	if types.IsMatrix(a) || types.IsMatrix(b) {
+		return equalSliceScalars(a, b, opts)
+	}
+
 	// You cannot compare a slice of scalar to a slice of non-scalar, so if
 	// only one argument is a slice of scalar, we don't need to go any further.
 
@@ -213,62 +59,19 @@ func equalSlices(a any, b any, opts Options) bool {
 // equalSliceScalars returns true if the two supplied slices of scalars are
 // equal per the supplied Options.
 func equalSliceScalars(a any, b any, opts Options) bool {
-	aIsSlicePrim := types.IsSlicePrimitive(a)
-	bIsSlicePrim := types.IsSlicePrimitive(b)
-
-	if aIsSlicePrim && bIsSlicePrim {
-		return equalSlicePrimitives(a, b, opts)
-	}
-
-	if opts.NoResolveTypeDef {
-		return false
-	}
-
-	// One or both of the supplied slices of scalars are slices of primitive
-	// type defs. Resolve to the slice of underlying primitive and compare
-	// those.
-
-	ap := a
-	aIsSlicePrimTypeDef := types.IsSlicePrimitiveTypeDef(a)
-	if aIsSlicePrimTypeDef {
-		ap = types.SliceUnderlyingPrimitive(a)
-	}
-
-	bp := b
-	bIsSlicePrimTypeDef := types.IsSlicePrimitiveTypeDef(b)
-	if bIsSlicePrimTypeDef {
-		bp = types.SliceUnderlyingPrimitive(b)
-	}
-	if ap == nil || bp == nil {
-		// There is no easy way to differentiate between a string and a []byte.
-		// A string is *not* a slice of primitive but a []byte *is* a slice of
-		// primitive.
-		//
-		// So, if a is []string and b is MyByteArrayType, we fall into this
-		// block because IsSlicePrimitive returns true for both []string and
-		// MyByteArrayType but SliceUnderlyingPrimitive returns nil for
-		// MyByteArrayType and []string for []string arguments.
-		return false
-	}
-	return equalSlicePrimitives(ap, bp, opts)
-}
-
-// equalSlicePrimitives returns true if the two supplied primitives are
-// equal per the supplied Options.
-func equalSlicePrimitives(a any, b any, opts Options) bool {
 	switch {
 	case opts.NoCast:
-		return equalSlicePrimitivesNoCast(a, b)
+		return equalSliceScalarsNoCast(a, b)
 	case opts.NoConvert:
-		return equalSlicePrimitivesCast(a, b)
+		return equalSliceScalarsCast(a, b)
 	default:
-		return equalSlicePrimitivesConvert(a, b)
+		return equalSliceScalarsConvert(a, b)
 	}
 }
 
-// equalSlicePrimitivesNoCast returns true if the two supplied slices of
+// equalSliceScalarsNoCast returns true if the two supplied slices of
 // primitives are equal without any type casting or conversion.
-func equalSlicePrimitivesNoCast(a any, b any) bool {
+func equalSliceScalarsNoCast(a any, b any) bool {
 	switch a := a.(type) {
 	case []int:
 		switch b := b.(type) {
@@ -482,10 +285,10 @@ func equalSlicePrimitivesNoCast(a any, b any) bool {
 	}
 }
 
-// equalSlicePrimitivesCast returns true if the two supplied slices of
-// primitives are equal to each other after type casting to the largest size of
-// the underlying Go type.
-func equalSlicePrimitivesCast(a any, b any) bool {
+// equalSliceScalarsCast returns true if the two supplied slices of primitives
+// are equal to each other after type casting to the largest size of the
+// underlying Go type.
+func equalSliceScalarsCast(a any, b any) bool {
 	switch a := a.(type) {
 	case []int, []int8, []int16, []int32, []int64:
 		switch b := b.(type) {
@@ -609,10 +412,10 @@ func equalSlicePrimitivesCast(a any, b any) bool {
 	}
 }
 
-// equalSlicePrimitivesConvert returns true if the two supplied slices of
+// equalSliceScalarsConvert returns true if the two supplied slices of
 // primitives are equal to each other after type converting the subjects to the
 // type of the first subject.
-func equalSlicePrimitivesConvert(a any, b any) bool {
+func equalSliceScalarsConvert(a any, b any) bool {
 	switch a := a.(type) {
 	case []int, []int8, []int16, []int32, []int64:
 		// Never an error for Integer types.

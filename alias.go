@@ -7,22 +7,18 @@ import (
 )
 
 var (
-	IsScalar           = types.IsScalar
-	IsSlice            = types.IsSlice
-	IsPrimitive        = types.IsPrimitive
-	IsPrimitiveTypeDef = types.IsPrimitiveTypeDef
+	IsScalar    = types.IsScalar
+	IsSlice     = types.IsSlice
+	IsPrimitive = types.IsPrimitive
+	IsTypeDef   = types.IsTypeDef
 
-	IsInteger              = types.IsInteger
-	IsIntegerTypeDef       = types.IsIntegerTypeDef
-	IsSignedIntger         = types.IsSignedInteger
-	IsSignedIntegerTypeDef = types.IsSignedIntegerTypeDef
+	IsInteger      = types.IsInteger
+	IsSignedIntger = types.IsSignedInteger
 
-	IsFloat        = types.IsFloat
-	IsFloatTypeDef = types.IsFloatTypeDef
+	IsFloat = types.IsFloat
 
-	IsString           = types.IsString
-	IsByteArray        = types.IsByteArray
-	IsByteArrayTypeDef = types.IsByteArrayTypeDef
+	IsString    = types.IsString
+	IsByteArray = types.IsByteArray
 )
 
 var (

@@ -6,9 +6,9 @@ func IsString(subject any) bool {
 	if IsPrimitiveString(subject) {
 		return true
 	}
-	if !IsPrimitiveTypeDef(subject) {
+	if !IsTypeDef(subject) {
 		return false
 	}
-	up := UnderlyingPrimitive(subject)
-	return IsString(up)
+	resolved := ResolveTypeDef(subject)
+	return IsPrimitiveString(resolved)
 }

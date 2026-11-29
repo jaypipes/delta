@@ -6,9 +6,9 @@ func IsBool(subject any) bool {
 	if IsPrimitiveBool(subject) {
 		return true
 	}
-	if !IsPrimitiveTypeDef(subject) {
+	if !IsTypeDef(subject) {
 		return false
 	}
-	up := UnderlyingPrimitive(subject)
-	return IsBool(up)
+	resolved := ResolveTypeDef(subject)
+	return IsPrimitiveBool(resolved)
 }

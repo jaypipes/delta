@@ -74,10 +74,10 @@ func (d *Delta) CollectAt(
 		}
 	}
 
-	aIsScalar := types.IsScalar(a)
-	bIsScalar := types.IsScalar(b)
+	aIsPrim := types.IsPrimitive(a)
+	bIsPrim := types.IsPrimitive(b)
 
-	if aIsScalar && bIsScalar {
+	if aIsPrim && bIsPrim {
 		if cmp.Equal(a, b, opts...) {
 			return nil
 		}
@@ -97,17 +97,108 @@ func (d *Delta) CollectAt(
 		opt(&o)
 	}
 
-	aIsSlice := types.IsSlice(a)
-	bIsSlice := types.IsSlice(b)
+	aIsTD := types.IsTypeDef(a)
+	bIsTD := types.IsTypeDef(b)
+
+	ar := a
+	br := b
+
+	if aIsTD || bIsTD {
+		if o.NoResolveTypeDef {
+			d.Push(
+				Difference{
+					Kind:      DifferenceType,
+					FieldPath: fp,
+					From:      a,
+					To:        b,
+				},
+			)
+			return nil
+		}
+		if aIsTD {
+			ar = types.ResolveTypeDef(a)
+		}
+		if bIsTD {
+			br = types.ResolveTypeDef(b)
+		}
+	}
+
+	// Note that a `[]byte` or a type definition over `[]byte` is comparable to
+	// slices of scalars AND scalars themselves. Which is why we use the below
+	// switch logic to handle comparisons between byte arrays, standard scalars
+	// and slices.
+
+	aIsBA := types.IsByteArray(ar)
+	bIsBA := types.IsByteArray(br)
+
+	if aIsBA && bIsBA {
+		if cmp.Equal(a, b, opts...) {
+			return nil
+		}
+		d.Push(
+			Difference{
+				Kind:      DifferenceModify,
+				FieldPath: fp,
+				From:      a,
+				To:        b,
+			},
+		)
+		return nil
+	}
+
+	aIsScalar := types.IsScalar(ar)
+	bIsScalar := types.IsScalar(br)
+
+	switch {
+	case
+		aIsBA && bIsScalar ||
+			bIsBA && aIsScalar ||
+			aIsScalar && bIsScalar:
+		if cmp.Equal(a, b, opts...) {
+			return nil
+		}
+		d.Push(
+			Difference{
+				Kind:      DifferenceModify,
+				FieldPath: fp,
+				From:      a,
+				To:        b,
+			},
+		)
+		return nil
+	case aIsScalar || bIsScalar:
+		// You cannot compare a scalar to a non scalar, so if only one argument
+		// is a scalar, we don't need to go any further.
+		d.Push(
+			Difference{
+				Kind:      DifferenceType,
+				FieldPath: fp,
+				From:      a,
+				To:        b,
+			},
+		)
+		return nil
+	}
+
+	aIsSlice := types.IsSlice(ar)
+	bIsSlice := types.IsSlice(br)
 
 	if aIsSlice && bIsSlice {
-		return d.collectSliceDifferences(fp, a, b, o)
+		return d.collectSliceDifferences(fp, ar, br, o)
 	}
 
 	if aIsSlice || bIsSlice {
 		// We cannot compare a slice to a non-slice
-		return cmp.InvalidTypeComparison(a, b)
+		d.Push(
+			Difference{
+				Kind:      DifferenceType,
+				FieldPath: fp,
+				From:      a,
+				To:        b,
+			},
+		)
+		return nil
 	}
 
-	return d.collectRecordDifferences(fp, a, b, o)
+	return d.collectRecordDifferences(fp, ar, br, o)
 }

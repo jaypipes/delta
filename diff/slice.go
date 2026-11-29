@@ -27,6 +27,11 @@ func (d *Delta) collectSliceDifferences(
 		return d.collectSliceScalarDifferences(fp, a, b, opts)
 	}
 
+	// We can compare a slice of []byte to a slice of string, though.
+	if types.IsMatrix(a) || types.IsMatrix(b) {
+		return d.collectSliceScalarDifferences(fp, a, b, opts)
+	}
+
 	// You cannot compare a slice of scalar to a slice of non-scalar, so if
 	// only one argument is a slice of scalar, we mark that there is a
 	// difference in field type.
@@ -55,87 +60,20 @@ func (d *Delta) collectSliceScalarDifferences(
 	b any,
 	opts cmp.Options,
 ) error {
-	aIsSlicePrim := types.IsSlicePrimitive(a)
-	bIsSlicePrim := types.IsSlicePrimitive(b)
-
-	if aIsSlicePrim && bIsSlicePrim {
-		return d.collectSlicePrimitiveDifferences(fp, a, b, opts)
-	}
-
-	// One or both of the slice of scalars is a slice of primitive type
-	// definitions, so if we are allowed, perform the resolution to the
-	// underlying primitive type and then collect the differences.
-
-	if opts.NoResolveTypeDef {
-		d.Push(
-			Difference{
-				Kind:      DifferenceType,
-				FieldPath: fp,
-				From:      a,
-				To:        b,
-			},
-		)
-		return nil
-	}
-
-	// One or both of the supplied slices of scalars are slices of primitive
-	// type defs. Resolve to the slice of underlying primitive and compare
-	// those.
-
-	ap := a
-	aIsSlicePrimTypeDef := types.IsSlicePrimitiveTypeDef(a)
-	if aIsSlicePrimTypeDef {
-		ap = types.SliceUnderlyingPrimitive(a)
-	}
-
-	bp := b
-	bIsSlicePrimTypeDef := types.IsSlicePrimitiveTypeDef(b)
-	if bIsSlicePrimTypeDef {
-		bp = types.SliceUnderlyingPrimitive(b)
-	}
-	if ap == nil || bp == nil {
-		// There is no easy way to differentiate between a string and a []byte.
-		// A string is *not* a slice of primitive but a []byte *is* a slice of
-		// primitive.
-		//
-		// So, if a is []string and b is MyByteArrayType, we fall into this
-		// block because IsSlicePrimitive returns true for both []string and
-		// MyByteArrayType but SliceUnderlyingPrimitive returns nil for
-		// MyByteArrayType and []string for []string arguments.
-		d.Push(
-			Difference{
-				Kind:      DifferenceType,
-				FieldPath: fp,
-				From:      a,
-				To:        b,
-			},
-		)
-	}
-	return d.collectSlicePrimitiveDifferences(fp, ap, bp, opts)
-}
-
-// collectSlicePrimitiveDifferences collects any detected differences in the
-// supplied slice of scalar primitives to the Delta.
-func (d *Delta) collectSlicePrimitiveDifferences(
-	fp fieldpath.FieldPath,
-	a any,
-	b any,
-	opts cmp.Options,
-) error {
 	switch {
 	case opts.NoCast:
-		return d.collectSlicePrimitiveDifferencesNoCast(fp, a, b)
+		return d.collectSliceScalarDifferencesNoCast(fp, a, b)
 	case opts.NoConvert:
-		return d.collectSlicePrimitiveDifferencesCast(fp, a, b)
+		return d.collectSliceScalarDifferencesCast(fp, a, b)
 	default:
-		return d.collectSlicePrimitiveDifferencesConvert(fp, a, b, opts)
+		return d.collectSliceScalarDifferencesConvert(fp, a, b, opts)
 	}
 }
 
-// collectSlicePrimitiveDifferencesNoCast collects any detected
+// collectSliceScalarDifferencesNoCast collects any detected
 // differences in the supplied slice of scalar primitives to the Delta without
 // using any type casting.
-func (d *Delta) collectSlicePrimitiveDifferencesNoCast(
+func (d *Delta) collectSliceScalarDifferencesNoCast(
 	fp fieldpath.FieldPath,
 	a any,
 	b any,
@@ -940,10 +878,10 @@ addTypeDiff:
 	return nil
 }
 
-// collectSlicePrimitiveDifferencesCast collects any detected differences in
+// collectSliceScalarDifferencesCast collects any detected differences in
 // the supplied slice of scalar primitives to the Delta using type casting to
 // compare element equality.
-func (d *Delta) collectSlicePrimitiveDifferencesCast(
+func (d *Delta) collectSliceScalarDifferencesCast(
 	fp fieldpath.FieldPath,
 	a any,
 	b any,
@@ -1389,7 +1327,7 @@ addTypeDiff:
 // collectSliceScalarPrimitiveDifferencesConvert collects any detected
 // differences in the supplied slice of scalar primitives to the Delta using
 // type conversion to compare element equality.
-func (d *Delta) collectSlicePrimitiveDifferencesConvert(
+func (d *Delta) collectSliceScalarDifferencesConvert(
 	fp fieldpath.FieldPath,
 	a any,
 	b any,

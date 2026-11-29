@@ -48,7 +48,6 @@ var PrimitiveTypeDefZeroValues = []any{
 	MyFloat64Type(0),
 	// index 12 through 13 are string types.
 	MyStringType(""),
-	MyByteArrayType(""),
 	MyBoolType(false),
 }
 
@@ -67,9 +66,7 @@ var SlicePrimitiveTypeDefZeroValues = []any{
 	// index 10 through 11 are float types.
 	[]MyFloat32Type{9},
 	[]MyFloat64Type{0},
-	// index 12 through 13 are string types.
 	[]MyStringType{""},
-	[]MyByteArrayType{MyByteArrayType("")},
 	[]MyBoolType{false},
 }
 
@@ -83,6 +80,3 @@ var UniquePairsSlicePrimitiveTypeDefIntegerZeroValues = genutil.UniquePairs(Slic
 var PrimitiveFloatTypeDefZeroValues = PrimitiveTypeDefZeroValues[10:11]
 var UniquePairsPrimitiveTypeDefFloatZeroValues = genutil.UniquePairs(PrimitiveFloatTypeDefZeroValues)
 var UniquePairsSlicePrimitiveTypeDefFloatZeroValues = genutil.UniquePairs(SlicePrimitiveTypeDefZeroValues[10:11])
-var PrimitiveStringTypeDefZeroValues = PrimitiveTypeDefZeroValues[12:13]
-var UniquePairsPrimitiveTypeDefStringZeroValues = genutil.UniquePairs(PrimitiveStringTypeDefZeroValues)
-var UniquePairsSlicePrimitiveTypeDefStringZeroValues = genutil.UniquePairs(SlicePrimitiveTypeDefZeroValues[12:13])

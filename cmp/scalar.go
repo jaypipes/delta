@@ -5,75 +5,30 @@ import (
 	gocmp "cmp"
 	"strconv"
 
-	"github.com/jaypipes/delta/types"
 	"github.com/jaypipes/delta/types/cast"
 	"github.com/jaypipes/delta/types/convert"
 )
 
 // comparableScalars returns true if the two supplied scalars are comparable
 // per the supplied Options.
+//
+// Any type definition arguments will have already been resolved to their
+// underlying primitives.
 func comparableScalars(a any, b any, opts Options) bool {
-	aIsPrim := types.IsPrimitive(a)
-	bIsPrim := types.IsPrimitive(b)
-
-	if aIsPrim && bIsPrim {
-		return comparablePrimitives(a, b, opts)
-	}
-
-	// At least one of the scalars is a type definition over a primitive, so
-	// resolve the type definition to its underlying primitive and compare the
-	// resolved primitives.
-
-	if opts.NoResolveTypeDef {
-		return false
-	}
-
-	// Both `string` and `MyByteArrayType` are scalars.  However, `string`
-	// is not a slice, but `MyByteArrayType` *is* a slice.
-	//
-	// Here, we check to see if we are comparing a `[]string` (or
-	// `[]MyByteArrayType`) with a `MyByteArrayType` and return false if
-	// so.
-	aIsBATD := types.IsByteArrayTypeDef(a)
-	bIsBATD := types.IsByteArrayTypeDef(b)
-
-	if aIsBATD && bIsBATD {
-		return true
-	}
-
-	ap := a
-	if aIsBATD {
-		ap = []byte{0}
-	} else if types.IsPrimitiveTypeDef(a) {
-		ap = types.UnderlyingPrimitive(a)
-	}
-
-	bp := b
-	if bIsBATD {
-		bp = []byte{0}
-	} else if types.IsPrimitiveTypeDef(b) {
-		bp = types.UnderlyingPrimitive(b)
-	}
-	return comparablePrimitives(ap, bp, opts)
-}
-
-// comparablePrimitives returns true if the two supplied primitives are
-// comparable per the supplied Options.
-func comparablePrimitives(a any, b any, opts Options) bool {
 	switch {
 	case opts.NoCast:
-		return comparablePrimitivesNoCast(a, b)
+		return comparableScalarsNoCast(a, b)
 	case opts.NoConvert:
-		return comparablePrimitivesCast(a, b)
+		return comparableScalarsCast(a, b)
 	default:
 		return convert.Convertible(a, b)
 	}
 }
 
-// comparablePrimitivesNoCast returns true if the two supplied primitives are
+// comparableScalarsNoCast returns true if the two supplied scalars are
 // comparable with no type casting subjects to the greatest size of the
 // underlying Go type before comparison.
-func comparablePrimitivesNoCast(a any, b any) bool {
+func comparableScalarsNoCast(a any, b any) bool {
 	switch a.(type) {
 	case int:
 		switch b.(type) {
@@ -96,7 +51,6 @@ func comparablePrimitivesNoCast(a any, b any) bool {
 		default:
 			return false
 		}
-	// Note that rune is a type alias for int32
 	case int32:
 		switch b.(type) {
 		case int32:
@@ -118,7 +72,6 @@ func comparablePrimitivesNoCast(a any, b any) bool {
 		default:
 			return false
 		}
-	// Note that byte is a type alias for uint8
 	case uint8:
 		switch b.(type) {
 		case uint8:
@@ -147,10 +100,9 @@ func comparablePrimitivesNoCast(a any, b any) bool {
 		default:
 			return false
 		}
-	// string is just an immutable []byte
-	case string, []byte:
+	case string:
 		switch b.(type) {
-		case string, []byte:
+		case string:
 			return true
 		default:
 			return false
@@ -181,9 +133,9 @@ func comparablePrimitivesNoCast(a any, b any) bool {
 	}
 }
 
-// comparablePrimitivesNoConvert returns true if the two supplied primitives
+// comparableScalarsNoConvert returns true if the two supplied primitives
 // are comparable with type casting but no type conversion.
-func comparablePrimitivesCast(a any, b any) bool {
+func comparableScalarsCast(a any, b any) bool {
 	switch a.(type) {
 	case
 		int, int8, int16, int32, int64,
@@ -198,9 +150,9 @@ func comparablePrimitivesCast(a any, b any) bool {
 		default:
 			return false
 		}
-	case string, []byte:
+	case string:
 		switch b.(type) {
-		case string, []byte:
+		case string:
 			return true
 		default:
 			return false
@@ -220,53 +172,25 @@ func comparablePrimitivesCast(a any, b any) bool {
 // compareScalars returns 0 if the value of the supplied subjects are equal per
 // the supplied Options, -1 if the value of a is less than b and 1 if the value
 // of a is greater than b.
+//
+// Any type definition arguments will have already been resolved to their
+// underlying primitives.
 func compareScalars(a any, b any, opts Options) int {
-	aIsPrim := types.IsPrimitive(a)
-	bIsPrim := types.IsPrimitive(b)
-
-	if aIsPrim && bIsPrim {
-		return comparePrimitives(a, b, opts)
-	}
-
-	// At least one of the scalars is a type definition over a primitive, so
-	// resolve the type definition to its underlying primitive and compare the
-	// resolved primitives.
-
-	if opts.NoResolveTypeDef {
-		return -1
-	}
-
-	ap := a
-	if types.IsPrimitiveTypeDef(a) {
-		ap = types.UnderlyingPrimitive(a)
-	}
-
-	bp := b
-	if types.IsPrimitiveTypeDef(b) {
-		bp = types.UnderlyingPrimitive(b)
-	}
-	return comparePrimitives(ap, bp, opts)
-}
-
-// comparePrimitives returns 0 if the value of the supplied primitives are
-// equal per the supplied Options, -1 if the value of a is less than b and 1 if
-// the value of a is greater than b.
-func comparePrimitives(a any, b any, opts Options) int {
 	switch {
 	case opts.NoCast:
-		return comparePrimitivesNoCast(a, b)
+		return compareScalarsNoCast(a, b)
 	case opts.NoConvert:
-		return comparePrimitivesCast(a, b)
+		return compareScalarsCast(a, b)
 	default:
-		return comparePrimitivesConvert(a, b, opts)
+		return compareScalarsConvert(a, b, opts)
 	}
 }
 
-// comparePrimitivesNoCast returns 0 if the value of the supplied primitives
-// are equal per the supplied Options, -1 if the value of a is less than b and
-// 1 if the value of a is greater than b. No type casting up to the largest
-// size of the underlying type is done.
-func comparePrimitivesNoCast(a any, b any) int {
+// compareScalarsNoCast returns 0 if the value of the supplied primitives are
+// equal per the supplied Options, -1 if the value of a is less than b and 1 if
+// the value of a is greater than b. No type casting up to the largest size of
+// the underlying type is done.
+func compareScalarsNoCast(a any, b any) int {
 	switch a := a.(type) {
 	case int:
 		switch b := b.(type) {
@@ -344,19 +268,6 @@ func comparePrimitivesNoCast(a any, b any) int {
 		switch b := b.(type) {
 		case string:
 			return gocmp.Compare(a, b)
-		// string is just an immutable []byte
-		case []byte:
-			return gocmp.Compare(a, string(b))
-		default:
-			return -1
-		}
-	case []byte:
-		switch b := b.(type) {
-		case []byte:
-			return gocmp.Compare(string(a), string(b))
-		// string is just an immutable []byte
-		case string:
-			return gocmp.Compare(string(a), b)
 		default:
 			return -1
 		}
@@ -379,10 +290,10 @@ func comparePrimitivesNoCast(a any, b any) int {
 	}
 }
 
-// comparePrimitivesCast returns 0 if the two supplied primitives are equal
-// with type casting to the greatest size of the underlying Go type, -1 if the
-// value of a is less than b and 1 if the value of a is greater than b.
-func comparePrimitivesCast(a any, b any) int {
+// compareScalarsCast returns 0 if the two supplied primitives are equal with
+// type casting to the greatest size of the underlying Go type, -1 if the value
+// of a is less than b and 1 if the value of a is greater than b.
+func compareScalarsCast(a any, b any) int {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
 		ai, _ := cast.ToInt64(a)
@@ -424,17 +335,6 @@ func comparePrimitivesCast(a any, b any) int {
 		switch b := b.(type) {
 		case string:
 			return gocmp.Compare(a, b)
-		case []byte:
-			return gocmp.Compare(a, string(b))
-		default:
-			return -1
-		}
-	case []byte:
-		switch b := b.(type) {
-		case string:
-			return gocmp.Compare(string(a), b)
-		case []byte:
-			return gocmp.Compare(string(a), string(b))
 		default:
 			return -1
 		}
@@ -443,10 +343,10 @@ func comparePrimitivesCast(a any, b any) int {
 	}
 }
 
-// comparePrimitivesConvert returns 0 if the two supplied primitives are equal
+// compareScalarsConvert returns 0 if the two supplied primitives are equal
 // with type conversion, -1 if the value of a is less than b and 1 if the value
 // of a is greater than b.
-func comparePrimitivesConvert(a any, b any, opts Options) int {
+func compareScalarsConvert(a any, b any, opts Options) int {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
 		ai, _ := cast.ToInt64(a)
@@ -457,9 +357,8 @@ func comparePrimitivesConvert(a any, b any, opts Options) int {
 			float32, float64:
 			bi, _ := cast.ToInt64(b)
 			return gocmp.Compare(ai, bi)
-		case string, []byte:
-			bs, _ := cast.ToString(b)
-			bi, err := strconv.Atoi(bs)
+		case string:
+			bi, err := strconv.Atoi(b)
 			if err != nil {
 				return -1
 			}
@@ -476,9 +375,8 @@ func comparePrimitivesConvert(a any, b any, opts Options) int {
 			float32, float64:
 			bu, _ := cast.ToUint64(b)
 			return gocmp.Compare(au, bu)
-		case string, []byte:
-			bs, _ := cast.ToString(b)
-			bu, err := strconv.Atoi(bs)
+		case string:
+			bu, err := strconv.Atoi(b)
 			if err != nil {
 				return -1
 			}
@@ -497,46 +395,43 @@ func comparePrimitivesConvert(a any, b any, opts Options) int {
 			uint, uint8, uint16, uint32, uint64:
 			bf, _ := cast.ToFloat64(b)
 			return gocmp.Compare(af, bf)
-		case string, []byte:
+		case string:
 			// String and Float ScalarTypes are equivalent comparable. When
 			// comparing String and Float scalars, [Equivalent] determines the
 			// number of decimal places in the String scalar and uses
 			// [fmt.Sprintf] to create a `string` from the underlying `float`
 			// value and then compares the resulting strings to each other.
-			bs, _ := cast.ToString(b)
-			places, err := convert.DecimalPlacesInFloatString(bs)
+			places, err := convert.DecimalPlacesInFloatString(b)
 			if err != nil {
 				return -1
 			}
 			as := convert.ToFloatString(af, places)
-			return gocmp.Compare(as, bs)
+			return gocmp.Compare(as, b)
 		default:
 			return -1
 		}
-	case string, []byte:
-		as, _ := cast.ToString(a)
+	case string:
 		switch b := b.(type) {
-		case string, []byte:
-			bs, _ := cast.ToString(b)
-			return gocmp.Compare(as, bs)
+		case string:
+			return gocmp.Compare(a, b)
 		case
 			int, int8, int16, int32, int64:
 			bi, _ := cast.ToInt64(b)
 			bs := strconv.Itoa(int(bi))
-			return gocmp.Compare(as, bs)
+			return gocmp.Compare(a, bs)
 		case
 			uint, uint8, uint16, uint32, uint64:
 			bu, _ := cast.ToUint64(b)
 			bs := strconv.Itoa(int(bu))
-			return gocmp.Compare(as, bs)
+			return gocmp.Compare(a, bs)
 		case float32, float64:
 			bf, _ := cast.ToFloat64(b)
-			places, err := convert.DecimalPlacesInFloatString(as)
+			places, err := convert.DecimalPlacesInFloatString(a)
 			if err != nil {
 				return -1
 			}
 			bs := convert.ToFloatString(bf, places)
-			return gocmp.Compare(as, bs)
+			return gocmp.Compare(a, bs)
 		default:
 			return -1
 		}
@@ -547,49 +442,24 @@ func comparePrimitivesConvert(a any, b any, opts Options) int {
 
 // equalScalars returns true if the two supplied scalars are equal
 // per the supplied Options.
+//
+// Any type definition arguments will have already been resolved to their
+// underlying primitives.
 func equalScalars(a any, b any, opts Options) bool {
-	aIsPrim := types.IsPrimitive(a)
-	bIsPrim := types.IsPrimitive(b)
-
-	if aIsPrim && bIsPrim {
-		return equalPrimitives(a, b, opts)
-	}
-
-	if opts.NoResolveTypeDef {
-		return false
-	}
-
-	ap := a
-	aIsPrimTypeDef := types.IsPrimitiveTypeDef(a)
-	if aIsPrimTypeDef {
-		ap = types.UnderlyingPrimitive(a)
-	}
-
-	bp := b
-	bIsPrimTypeDef := types.IsPrimitiveTypeDef(b)
-	if bIsPrimTypeDef {
-		bp = types.UnderlyingPrimitive(b)
-	}
-	return equalPrimitives(ap, bp, opts)
-}
-
-// equalPrimitives returns true if the two supplied primitives are
-// equal per the supplied Options.
-func equalPrimitives(a any, b any, opts Options) bool {
 	switch {
 	case opts.NoCast:
-		return equalPrimitivesNoCast(a, b)
+		return equalScalarsNoCast(a, b)
 	case opts.NoConvert:
-		return equalPrimitivesCast(a, b)
+		return equalScalarsCast(a, b)
 	default:
-		return equalPrimitivesConvert(a, b, opts)
+		return equalScalarsConvert(a, b, opts)
 	}
 }
 
-// equalPrimitivesNoCast returns true if the two supplied primitives are equal
+// equalScalarsNoCast returns true if the two supplied primitives are equal
 // with no type casting up to the largest size of the underlying type before
 // comparison.
-func equalPrimitivesNoCast(a any, b any) bool {
+func equalScalarsNoCast(a any, b any) bool {
 	switch a := a.(type) {
 	case int:
 		switch b := b.(type) {
@@ -663,23 +533,23 @@ func equalPrimitivesNoCast(a any, b any) bool {
 		default:
 			return false
 		}
+	// when one argument is a string and the other is a []byte, we check for
+	// equality via casting the []byte to a string.
 	case string:
 		switch b := b.(type) {
 		case string:
 			return a == b
-		// string is just an immutable []byte
 		case []byte:
-			return bytes.Equal([]byte(a), b)
+			return a == string(b)
 		default:
 			return false
 		}
 	case []byte:
 		switch b := b.(type) {
-		case []byte:
-			return bytes.Equal(a, b)
-		// string is just an immutable []byte
 		case string:
 			return string(a) == b
+		case []byte:
+			return bytes.Equal(a, b)
 		default:
 			return false
 		}
@@ -709,9 +579,9 @@ func equalPrimitivesNoCast(a any, b any) bool {
 	}
 }
 
-// equalPrimitivesCast returns true if the two supplied primitives are equal
-// with type casting to the greatest size of the underlying Go type.
-func equalPrimitivesCast(a any, b any) bool {
+// equalScalarsCast returns true if the two supplied primitives are equal with
+// type casting to the greatest size of the underlying Go type.
+func equalScalarsCast(a any, b any) bool {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
 		switch b := b.(type) {
@@ -753,6 +623,8 @@ func equalPrimitivesCast(a any, b any) bool {
 		default:
 			return false
 		}
+	// when one argument is a string and the other is a []byte, we check for
+	// equality via casting the []byte to a string.
 	case string:
 		switch b := b.(type) {
 		case string:
@@ -767,7 +639,7 @@ func equalPrimitivesCast(a any, b any) bool {
 		case string:
 			return string(a) == b
 		case []byte:
-			return string(a) == string(b)
+			return bytes.Equal(a, b)
 		default:
 			return false
 		}
@@ -783,9 +655,9 @@ func equalPrimitivesCast(a any, b any) bool {
 	}
 }
 
-// equalPrimitivesConvert returns true if the two supplied primitives are equal
+// equalScalarsConvert returns true if the two supplied primitives are equal
 // with type conversion.
-func equalPrimitivesConvert(a any, b any, opts Options) bool {
+func equalScalarsConvert(a any, b any, opts Options) bool {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
 		ai, _ := cast.ToInt64(a)
@@ -840,14 +712,14 @@ func equalPrimitivesConvert(a any, b any, opts Options) bool {
 			uint, uint8, uint16, uint32, uint64:
 			bf, _ := cast.ToFloat64(b)
 			return af == bf
-		case string, []byte:
+		case string:
 			// String and Float ScalarTypes are equivalent comparable. When
 			// comparing String and Float scalars, [Equivalent] determines the
 			// number of decimal places in the String scalar and uses
 			// [fmt.Sprintf] to create a `string` from the underlying `float`
 			// value and then compares the resulting strings to each other.
 			bs, _ := cast.ToString(b)
-			places, err := convert.DecimalPlacesInFloatString(bs)
+			places, err := convert.DecimalPlacesInFloatString(b)
 			if err != nil {
 				return false
 			}
@@ -856,12 +728,48 @@ func equalPrimitivesConvert(a any, b any, opts Options) bool {
 		default:
 			return false
 		}
-	case string, []byte:
-		as, _ := cast.ToString(a)
+	// when one argument is a string and the other is a []byte, we check for
+	// equality via casting the []byte to a string.
+	case string:
 		switch b := b.(type) {
-		case string, []byte:
-			bs, _ := cast.ToString(b)
-			return as == bs
+		case string:
+			return a == b
+		case []byte:
+			return a == string(b)
+		case
+			int, int8, int16, int32, int64:
+			bi, _ := cast.ToInt64(b)
+			bs := strconv.Itoa(int(bi))
+			return a == bs
+		case
+			uint, uint8, uint16, uint32, uint64:
+			bu, _ := cast.ToUint64(b)
+			bs := strconv.Itoa(int(bu))
+			return a == bs
+		case float32, float64:
+			bf, _ := cast.ToFloat64(b)
+			places, err := convert.DecimalPlacesInFloatString(a)
+			if err != nil {
+				return false
+			}
+			bs := convert.ToFloatString(bf, places)
+			return a == bs
+		case bool:
+			ab, err := strconv.ParseBool(a)
+			if err != nil {
+				return false
+			}
+			return ab == b
+		default:
+			return false
+		}
+	case []byte:
+		as := string(a)
+		switch b := b.(type) {
+		case string:
+			return as == b
+		case []byte:
+			return bytes.Equal(a, b)
 		case
 			int, int8, int16, int32, int64:
 			bi, _ := cast.ToInt64(b)

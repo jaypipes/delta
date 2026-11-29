@@ -17,9 +17,7 @@ var PrimitiveZeroValues = []any{
 	// index 10 through 11 are float types.
 	float32(0),
 	float64(0),
-	// index 12 through 13 are string types.
 	string(""),
-	[]byte(""),
 	bool(false),
 }
 
@@ -38,9 +36,7 @@ var SlicePrimitiveZeroValues = []any{
 	// index 10 through 11 are float types.
 	[]float32{0},
 	[]float64{0},
-	// index 12 through 13 are string types.
 	[]string{""},
-	[][]byte{[]byte("")},
 	[]bool{false},
 }
 
@@ -54,6 +50,3 @@ var UniquePairsSlicePrimitiveIntegerZeroValues = genutil.UniquePairs(SlicePrimit
 var PrimitiveFloatZeroValues = PrimitiveZeroValues[10:11]
 var UniquePairsPrimitiveFloatZeroValues = genutil.UniquePairs(PrimitiveFloatZeroValues)
 var UniquePairsSlicePrimitiveFloatZeroValues = genutil.UniquePairs(SlicePrimitiveZeroValues[10:11])
-var PrimitiveStringZeroValues = PrimitiveZeroValues[12:13]
-var UniquePairsPrimitiveStringZeroValues = genutil.UniquePairs(PrimitiveStringZeroValues)
-var UniquePairsSlicePrimitiveStringZeroValues = genutil.UniquePairs(SlicePrimitiveZeroValues[12:13])

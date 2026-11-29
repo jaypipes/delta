@@ -21,9 +21,11 @@ func TestIsScalar(t *testing.T) {
 		nil,
 		map[string]string{"a": "a"},
 		[]string{"a"},
+		[]byte("foo"),
 		testtypes.MyStructType{A: 1},
 		[]testtypes.MyStructType{testtypes.MyStructType{A: 1}},
 		[]testtypes.MyIntType{1},
+		testtypes.MyByteArrayType("foo"),
 		testtypes.MySliceIntType{1},
 	}
 	t.Run("not scalars", func(t *testing.T) {
@@ -117,8 +119,8 @@ func ExampleIsScalar() {
 	}
 
 	// Output:
-	// Is []byte scalar? true
-	// Is []byte type def scalar? true
+	// Is []byte scalar? false
+	// Is []byte type def scalar? false
 	// Is []string scalar? false
 	// Is []string type def scalar? false
 	// Is bool scalar? true

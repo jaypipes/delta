@@ -50,10 +50,13 @@ func TypeOf(subject any) Type {
 // Convertible returns true if the supplied subjects are convertible to a type
 // that can be compared.
 func Convertible(a any, b any) bool {
-	// NOTE(jaypipes): A `[]byte` is BOTH a scalar and a slice type so we need
-	// to handle them specially.
+	// NOTE(jaypipes): A `[]byte` is convertible to a scalar (a string) as well
+	// as a slice of scalars so we need to handle them specially.
 	aIsBA := types.IsByteArray(a)
 	bIsBA := types.IsByteArray(b)
+	if aIsBA && bIsBA {
+		return true
+	}
 	aIsScalar := types.IsScalar(a)
 	bIsScalar := types.IsScalar(b)
 	aIsSlice := types.IsSlice(a)
@@ -69,8 +72,6 @@ func Convertible(a any, b any) bool {
 			// Floats are not convertible to bools
 			return at != TypeBool && bt != TypeBool
 		}
-		return true
-	case aIsBA && bIsBA:
 		return true
 	case aIsBA && bIsScalar:
 		return true

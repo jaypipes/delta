@@ -8,7 +8,7 @@ func IsByteArray(subject any) bool {
 	if subject == nil {
 		return false
 	}
-	if _, ok := subject.([]byte); ok {
+	if IsPrimitiveByteArray(subject) {
 		return true
 	}
 	return IsByteArrayTypeDef(subject)
@@ -20,14 +20,13 @@ func IsByteArray(subject any) bool {
 // Note that Both `string` and `MyByteArrayType` are scalars.  However, `string`
 // is not a slice, but `MyByteArrayType` *is* a slice.
 func IsByteArrayTypeDef(subject any) bool {
-	if !IsPrimitiveTypeDef(subject) {
+	switch {
+	case subject == nil:
 		return false
-	}
-	t := reflect.TypeOf(subject)
-	k := t.Kind()
-	if k != reflect.Slice {
+	case !IsSlice(subject) || !IsTypeDef(subject):
 		return false
+	default:
+		ek := reflect.TypeOf(subject).Elem().Kind()
+		return ek == reflect.Uint8
 	}
-	et := t.Elem()
-	return et.Kind() == reflect.Uint8
 }

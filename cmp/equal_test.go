@@ -362,18 +362,14 @@ func TestEqual_DefaultOptions(t *testing.T) {
 	equals := slices.Concat(
 		testtypes.UniquePairsPrimitiveIntegerZeroValues,
 		testtypes.UniquePairsPrimitiveFloatZeroValues,
-		testtypes.UniquePairsPrimitiveStringZeroValues,
 		testtypes.UniquePairsSlicePrimitiveIntegerZeroValues,
 		testtypes.UniquePairsSlicePrimitiveFloatZeroValues,
-		testtypes.UniquePairsSlicePrimitiveStringZeroValues,
 		// default compare options treat Go type definitions as their
 		// underlying primitive type.
 		testtypes.UniquePairsPrimitiveTypeDefIntegerZeroValues,
 		testtypes.UniquePairsPrimitiveTypeDefFloatZeroValues,
-		testtypes.UniquePairsPrimitiveTypeDefStringZeroValues,
 		testtypes.UniquePairsSlicePrimitiveTypeDefIntegerZeroValues,
 		testtypes.UniquePairsSlicePrimitiveTypeDefFloatZeroValues,
-		testtypes.UniquePairsSlicePrimitiveTypeDefStringZeroValues,
 		[][2]any{
 			// slices of primitives or primitive type definitions are
 			// comparable if the underlying element type is comparable.
