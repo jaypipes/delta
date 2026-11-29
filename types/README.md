@@ -21,7 +21,7 @@ const (
 Above, the `StatusCode` type is a type definition over the built-in Go `int`
 type.
 
-<details open="true">
+<details>
 <summary>Use <code>IsTypeDef</code> to determine if something is a type definition.</summary>
 
 ```go
@@ -56,6 +56,7 @@ will output:
 is x a type def? false
 is code a type def? true
 ```
+</details>
 
 # Type inspection
 
@@ -76,7 +77,7 @@ is code a type def? true
 > `Scalar`. This follows Go's own internal rules that treat `string` and
 > `[]byte` as comparable without any special conversion.
 
-<details open="true">
+<details>
 <summary>Use <code>IsScalar</code> to determine if something is a scalar.</summary>
 
 This example code demonstrates what the `delta` library considers scalars.
@@ -141,7 +142,7 @@ is a map a scalar? false
 
 </details>
 
-<details open="true">
+<details>
 <summary>Use <code>IsSlice</code> to determine if something is a slice.</summary>
 
 This example code demonstrates what the `delta` library considers slices.
@@ -205,7 +206,7 @@ is a slice of type definitions of an int a slice? true
 
 </details>
 
-<details open="true">
+<details>
 <summary>Use <code>IsRecord</code> to determine if something is a record.</summary>
 
 This example code demonstrates what the `delta` library considers records.

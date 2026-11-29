@@ -71,7 +71,8 @@ options.
 The following examples demonstrate how to use `cmp`'s functions with a variety
 of input data.
 
-## Comparing integer types
+<details>
+<summary>Comparing integer types</summary>
 
 ```go
 package main
@@ -127,3 +128,4 @@ is 0 (int) strictly equal to 0 (int8)? false
 is 0 (int) strictly equal to 0 (MyIntType)? false
 is 0 (MyIntType) strictly equal to 0 (MyIntType)? true
 ```
+</details>
