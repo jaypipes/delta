@@ -19,17 +19,19 @@ func (d *Delta) collectSliceDifferences(
 	a any,
 	b any,
 	opts cmp.Options,
-) error {
+) {
 	aIsSliceScalar := types.IsSliceScalar(a)
 	bIsSliceScalar := types.IsSliceScalar(b)
 
 	if aIsSliceScalar && bIsSliceScalar {
-		return d.collectSliceScalarDifferences(fp, a, b, opts)
+		d.collectSliceScalarDifferences(fp, a, b, opts)
+		return
 	}
 
 	// We can compare a slice of []byte to a slice of string, though.
 	if types.IsMatrix(a) || types.IsMatrix(b) {
-		return d.collectSliceScalarDifferences(fp, a, b, opts)
+		d.collectSliceScalarDifferences(fp, a, b, opts)
+		return
 	}
 
 	// You cannot compare a slice of scalar to a slice of non-scalar, so if
@@ -45,11 +47,10 @@ func (d *Delta) collectSliceDifferences(
 				To:        b,
 			},
 		)
-		return nil
+		return
 	}
 
 	// TODO)
-	return nil
 }
 
 // collectSliceScalarDifferences collects any detected differences in the
@@ -59,14 +60,14 @@ func (d *Delta) collectSliceScalarDifferences(
 	a any,
 	b any,
 	opts cmp.Options,
-) error {
+) {
 	switch {
 	case opts.NoCast:
-		return d.collectSliceScalarDifferencesNoCast(fp, a, b)
+		d.collectSliceScalarDifferencesNoCast(fp, a, b)
 	case opts.NoConvert:
-		return d.collectSliceScalarDifferencesCast(fp, a, b)
+		d.collectSliceScalarDifferencesCast(fp, a, b)
 	default:
-		return d.collectSliceScalarDifferencesConvert(fp, a, b, opts)
+		d.collectSliceScalarDifferencesConvert(fp, a, b, opts)
 	}
 }
 
@@ -77,7 +78,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 	fp fieldpath.FieldPath,
 	a any,
 	b any,
-) error {
+) {
 	dk := DifferenceModify
 	sd := SliceDifference{}
 	switch a := a.(type) {
@@ -97,10 +98,11 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				// No difference... so just return.
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
@@ -123,7 +125,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -143,17 +145,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -169,7 +167,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -189,17 +187,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -215,7 +209,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -236,17 +230,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -262,7 +252,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -282,17 +272,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -308,7 +294,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -328,17 +314,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -354,7 +336,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -375,17 +357,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -401,7 +379,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -421,17 +399,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -447,7 +421,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -467,17 +441,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -493,7 +463,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -513,17 +483,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -539,7 +505,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -559,17 +525,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -585,7 +547,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		// string is just an immutable []byte
 		case [][]byte:
 			bs := make([]string, len(b))
@@ -605,17 +567,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, bs) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, bs)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -631,7 +589,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -659,17 +617,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(as, bs) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(as, bs)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -685,7 +639,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		// string is just an immutable []byte
 		case []string:
 			if len(as) != len(b) {
@@ -701,17 +655,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(as, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(as, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -727,7 +677,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -747,17 +697,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -773,7 +719,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -793,17 +739,13 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -819,7 +761,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -839,12 +781,12 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
 				// Same  sort order, same elements, no difference to collect.
-				return nil
+				return
 			}
 			// NOTE(jaypipes): You cannot sort slices of bool.
 			sd.ANotInB = lo.ToAnySlice(aNotInB)
@@ -858,7 +800,7 @@ func (d *Delta) collectSliceScalarDifferencesNoCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -875,7 +817,6 @@ addTypeDiff:
 			To:        b,
 		},
 	)
-	return nil
 }
 
 // collectSliceScalarDifferencesCast collects any detected differences in
@@ -885,7 +826,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 	fp fieldpath.FieldPath,
 	a any,
 	b any,
-) error {
+) {
 	dk := DifferenceModify
 	sd := SliceDifference{}
 	switch a := a.(type) {
@@ -909,10 +850,10 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(ai, bi) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(ai, bi)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
@@ -935,7 +876,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -959,17 +900,13 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(au, bu) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(au, bu)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -985,7 +922,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1005,17 +942,13 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1031,7 +964,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		// string is just an immutable []byte
 		case [][]byte:
 			bs := make([]string, len(b))
@@ -1051,17 +984,13 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, bs) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, bs)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1077,7 +1006,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1105,17 +1034,13 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(as, bs) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(as, bs)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1131,7 +1056,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		// string is just an immutable []byte
 		case []string:
 			if len(as) != len(b) {
@@ -1147,17 +1072,13 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(as, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(as, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1173,7 +1094,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1193,17 +1114,13 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1219,7 +1136,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1239,17 +1156,13 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1265,7 +1178,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1285,12 +1198,12 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
 				// Same  sort order, same elements, no difference to collect.
-				return nil
+				return
 			}
 			// NOTE(jaypipes): You cannot sort slices of bool.
 			sd.ANotInB = lo.ToAnySlice(aNotInB)
@@ -1304,7 +1217,7 @@ func (d *Delta) collectSliceScalarDifferencesCast(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1321,7 +1234,6 @@ addTypeDiff:
 			To:        b,
 		},
 	)
-	return nil
 }
 
 // collectSliceScalarPrimitiveDifferencesConvert collects any detected
@@ -1332,7 +1244,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 	a any,
 	b any,
 	opts cmp.Options,
-) error {
+) {
 	dk := DifferenceModify
 	sd := SliceDifference{}
 	switch a := a.(type) {
@@ -1357,10 +1269,10 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(ai, bi) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(ai, bi)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
@@ -1383,7 +1295,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1408,17 +1320,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(au, bu) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(au, bu)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1434,7 +1342,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1454,17 +1362,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1480,7 +1384,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		// string is just an immutable []byte
 		case [][]byte:
 			bs := make([]string, len(b))
@@ -1500,17 +1404,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, bs) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, bs)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1526,7 +1426,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		case []int, []int8, []int16, []int32, []int64,
 			[]uint, []uint8, []uint16, []uint32, []uint64,
 			[]bool:
@@ -1546,17 +1446,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, bs) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, bs)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1572,7 +1468,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1600,17 +1496,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(as, bs) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(as, bs)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1626,7 +1518,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		// string is just an immutable []byte
 		case []string:
 			if len(as) != len(b) {
@@ -1642,17 +1534,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(as, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(as, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1668,7 +1556,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		case []int, []int8, []int16, []int32, []int64,
 			[]uint, []uint8, []uint16, []uint32, []uint64,
 			[]bool:
@@ -1688,17 +1576,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(as, bs) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(as, bs)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1714,7 +1598,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1734,17 +1618,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1760,7 +1640,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1780,17 +1660,13 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			if slices.Equal(a, b) {
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
-				// lo.Difference returns empty differences even if
-				// slices.Equal() returns false because lo.Difference does not
-				// account for sort order. So, if we get here, we know the only
-				// difference betewen the two slices was the sort order.
 				dk = DifferenceSort
 				sd.Sort = true
 			} else {
@@ -1806,7 +1682,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1826,12 +1702,12 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 						Slice:     &sd,
 					},
 				)
-				return nil
+				return
 			}
 			aNotInB, bNotInA := lo.Difference(a, b)
 			if len(aNotInB) == 0 && len(bNotInA) == 0 {
 				// Same  sort order, same elements, no difference to collect.
-				return nil
+				return
 			}
 			// NOTE(jaypipes): You cannot sort slices of bool.
 			sd.ANotInB = lo.ToAnySlice(aNotInB)
@@ -1845,7 +1721,7 @@ func (d *Delta) collectSliceScalarDifferencesConvert(
 					Slice:     &sd,
 				},
 			)
-			return nil
+			return
 		default:
 			goto addTypeDiff
 		}
@@ -1862,5 +1738,4 @@ addTypeDiff:
 			To:        b,
 		},
 	)
-	return nil
 }

@@ -6,7 +6,7 @@ import (
 
 	"github.com/jaypipes/delta/diff"
 	"github.com/jaypipes/delta/diff/fieldpath"
-	"github.com/stretchr/testify/require"
+	"github.com/stretchr/testify/assert"
 )
 
 var (
@@ -83,16 +83,14 @@ func TestDelta_Different(t *testing.T) {
 			true,
 		},
 	}
+	assert := assert.New(t)
 	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			require := require.New(t)
-			require.Equal(c.exp, c.subject.Different())
-		})
+		assert.Equal(c.exp, c.subject.Different())
 	}
 }
 
 func TestDelta_ExtendAt(t *testing.T) {
-	require := require.New(t)
+	assert := assert.New(t)
 	abc := diff.Delta{}
 	abc.ExtendAt(fieldpath.FromString("ab"), deltaAB)
 	abc.ExtendAt(fieldpath.FromString("ac"), deltaAC)
@@ -116,7 +114,7 @@ func TestDelta_ExtendAt(t *testing.T) {
 			To:        1,
 		},
 	}
-	require.Equal(expected, abc)
+	assert.Equal(expected, abc)
 }
 
 func TestDelta_DifferentAt(t *testing.T) {
@@ -187,9 +185,9 @@ func TestDelta_DifferentAt(t *testing.T) {
 			true,
 		},
 	}
-	require := require.New(t)
+	assert := assert.New(t)
 	for _, c := range cases {
-		require.Equal(c.exp, c.subject.DifferentAt(c.path))
+		assert.Equal(c.exp, c.subject.DifferentAt(c.path))
 	}
 }
 
@@ -217,11 +215,7 @@ func ExampleDelta_DifferencesAt() {
 		},
 	}
 
-	d, err := diff.Diff(deploy1, deploy2)
-	if err != nil {
-		fmt.Printf("error diffing vars: %s\n", err)
-		return
-	}
+	d := diff.Diff(deploy1, deploy2)
 	statusDiffs := d.DifferencesAt(fieldpath.FromString("status"))
 	for _, statusDiff := range statusDiffs {
 		fmt.Println(statusDiff)
@@ -269,9 +263,9 @@ func TestDelta_DifferentExcept(t *testing.T) {
 			true, // because there are differences
 		},
 	}
-	require := require.New(t)
+	assert := assert.New(t)
 	for _, c := range cases {
-		require.Equal(c.exp, c.subject.DifferentExcept(c.paths...))
+		assert.Equal(c.exp, c.subject.DifferentExcept(c.paths...))
 	}
 }
 
@@ -333,9 +327,9 @@ func TestDelta_DifferencesExcept(t *testing.T) {
 			},
 		},
 	}
-	require := require.New(t)
+	assert := assert.New(t)
 	for _, c := range cases {
-		require.Equal(c.exp, c.subject.DifferencesExcept(c.paths...))
+		assert.Equal(c.exp, c.subject.DifferencesExcept(c.paths...))
 	}
 }
 
@@ -364,11 +358,7 @@ func ExampleDelta_DifferencesExcept() {
 		},
 	}
 
-	d, err := diff.Diff(deploy1, deploy2)
-	if err != nil {
-		fmt.Printf("error diffing vars: %s\n", err)
-		return
-	}
+	d := diff.Diff(deploy1, deploy2)
 	notStatusDiffs := d.DifferencesExcept(fieldpath.FromString("status"))
 	for _, notStatusDiff := range notStatusDiffs {
 		fmt.Println(notStatusDiff)

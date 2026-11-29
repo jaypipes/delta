@@ -159,8 +159,7 @@ func TestDiff_SliceScalar(t *testing.T) {
 	}
 	require := require.New(t)
 	for _, c := range cases {
-		d, err := diff.Diff(c.a, c.b, c.opts...)
-		require.Nil(err)
+		d := diff.Diff(c.a, c.b, c.opts...)
 		require.NotNil(d)
 		require.Equal(c.exp, d)
 	}

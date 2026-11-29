@@ -138,8 +138,7 @@ func TestDiff_Scalar(t *testing.T) {
 	}
 	require := require.New(t)
 	for _, c := range cases {
-		d, err := diff.Diff(c.a, c.b, c.opts...)
-		require.Nil(err)
+		d := diff.Diff(c.a, c.b, c.opts...)
 		require.NotNil(d)
 		require.Equal(c.exp, d)
 	}
@@ -149,11 +148,7 @@ func ExampleDiff_simple_scalars() {
 	var a = "foo"
 	var b = "bar"
 
-	d, err := diff.Diff(a, b)
-	if err != nil {
-		fmt.Printf("error diffing vars: %s\n", err)
-		return
-	}
+	d := diff.Diff(a, b)
 	fmt.Println(d)
 	// Output:
 	// MODIFY foo -> bar
@@ -170,11 +165,7 @@ func ExampleDiff_scalar_equivalence() {
 	var x = 1
 	var y = "1"
 
-	d, err := diff.Diff(x, y)
-	if err != nil {
-		fmt.Printf("error diffing vars: %s\n", err)
-		return
-	}
+	d := diff.Diff(x, y)
 	fmt.Println(d)
 	// Output:
 	// <empty>

@@ -20,15 +20,12 @@ func (d *Delta) CollectAt(
 	a any,
 	b any,
 	opts ...cmp.Option,
-) error {
+) {
 	differ, ok := a.(Differ)
 	if ok {
-		other, err := differ.Diff(b)
-		if err != nil {
-			return err
-		}
+		other := differ.Diff(b)
 		d.ExtendAt(fp, other)
-		return nil
+		return
 	}
 
 	// First handle `nil`.
@@ -45,7 +42,7 @@ func (d *Delta) CollectAt(
 	if a == nil {
 		if b == nil {
 			// No difference... so just return.
-			return nil
+			return
 		}
 		// the `b` thing has a value. the `a` thing does not, so this is an
 		// additive difference.
@@ -57,7 +54,7 @@ func (d *Delta) CollectAt(
 				To:        b,
 			},
 		)
-		return nil
+		return
 	} else {
 		if b == nil {
 			// the `a` thing has a value. the `b` thing does not, so this is a
@@ -70,7 +67,7 @@ func (d *Delta) CollectAt(
 					To:        nil,
 				},
 			)
-			return nil
+			return
 		}
 	}
 
@@ -79,7 +76,8 @@ func (d *Delta) CollectAt(
 
 	if aIsPrim && bIsPrim {
 		if cmp.Equal(a, b, opts...) {
-			return nil
+			// No difference... so just return.
+			return
 		}
 		d.Push(
 			Difference{
@@ -89,7 +87,7 @@ func (d *Delta) CollectAt(
 				To:        b,
 			},
 		)
-		return nil
+		return
 	}
 
 	o := cmp.Options{}
@@ -113,7 +111,7 @@ func (d *Delta) CollectAt(
 					To:        b,
 				},
 			)
-			return nil
+			return
 		}
 		if aIsTD {
 			ar = types.ResolveTypeDef(a)
@@ -133,7 +131,8 @@ func (d *Delta) CollectAt(
 
 	if aIsBA && bIsBA {
 		if cmp.Equal(a, b, opts...) {
-			return nil
+			// No difference... so just return.
+			return
 		}
 		d.Push(
 			Difference{
@@ -143,7 +142,7 @@ func (d *Delta) CollectAt(
 				To:        b,
 			},
 		)
-		return nil
+		return
 	}
 
 	aIsScalar := types.IsScalar(ar)
@@ -155,7 +154,8 @@ func (d *Delta) CollectAt(
 			bIsBA && aIsScalar ||
 			aIsScalar && bIsScalar:
 		if cmp.Equal(a, b, opts...) {
-			return nil
+			// No difference... so just return.
+			return
 		}
 		d.Push(
 			Difference{
@@ -165,7 +165,7 @@ func (d *Delta) CollectAt(
 				To:        b,
 			},
 		)
-		return nil
+		return
 	case aIsScalar || bIsScalar:
 		// You cannot compare a scalar to a non scalar, so if only one argument
 		// is a scalar, we don't need to go any further.
@@ -177,14 +177,15 @@ func (d *Delta) CollectAt(
 				To:        b,
 			},
 		)
-		return nil
+		return
 	}
 
 	aIsSlice := types.IsSlice(ar)
 	bIsSlice := types.IsSlice(br)
 
 	if aIsSlice && bIsSlice {
-		return d.collectSliceDifferences(fp, ar, br, o)
+		d.collectSliceDifferences(fp, ar, br, o)
+		return
 	}
 
 	if aIsSlice || bIsSlice {
@@ -197,8 +198,8 @@ func (d *Delta) CollectAt(
 				To:        b,
 			},
 		)
-		return nil
+		return
 	}
 
-	return d.collectRecordDifferences(fp, ar, br, o)
+	d.collectRecordDifferences(fp, ar, br, o)
 }

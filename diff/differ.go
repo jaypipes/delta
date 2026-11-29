@@ -9,8 +9,6 @@ import (
 // Delta.CollectAt().
 type Differ interface {
 	// Diff should return a Delta representing the set of differences between
-	// the thing and the supplied parameter. Should return ErrTypeComparison if
-	// the supplied parameter cannot be compared to the thing implementing the
-	// Differ interface.
-	Diff(any, ...cmp.Option) (Delta, error)
+	// the thing and the supplied parameter.
+	Diff(any, ...cmp.Option) Delta
 }

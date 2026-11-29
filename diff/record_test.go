@@ -142,8 +142,7 @@ func TestDiff_MapStringAny(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			require := require.New(t)
-			d, err := diff.Diff(c.a, c.b)
-			require.Nil(err)
+			d := diff.Diff(c.a, c.b)
 			require.NotNil(d)
 			require.Equal(c.exp, d)
 		})
@@ -171,11 +170,7 @@ func ExampleDiff_nested_maps() {
 		},
 	}
 
-	d, err := diff.Diff(deploy1, deploy2)
-	if err != nil {
-		fmt.Printf("error diffing vars: %s\n", err)
-		return
-	}
+	d := diff.Diff(deploy1, deploy2)
 	fmt.Println(d)
 	// Output:
 	// spec.replicas MODIFY 1 -> 3
