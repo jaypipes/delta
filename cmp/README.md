@@ -17,6 +17,46 @@ specified [options](#compare-options).
 > `Comparable` is transitive: if `a` is comparable to `b`, then `b` must be
 > compraable to `a`.
 
+When determining comparability between subjects, `Comparable` uses the
+following heuristics.
+
+Subjects that are type definitions over Go primitives are first resolved to
+their underlying primitives unless `NoResolveTypeDef` is passed.
+
+The type category of the subjects -- scalar, slice or record -- must be the
+same, with one exception: a `[]byte` is a slice but can be compared to a
+subject that is either a scalar or a slice.
+
+When passing `NoCast`, the Go type primitive of the compared subjects must
+be identical, with one exception: a `[]byte` is always comparable to a
+`string`. For integer primitives, the size and sign must be identical. For
+float primitives, the size must be identical.
+
+When passing `NoConvert`, the Go type primitive of the compared subjects
+must be up-castable. Go type primitives are up-castable in the following
+cases:
+
+- Integer primitives being compared to other integer primitives are first
+type-cast to the largest size of the underlying signed or unsigned
+integer primitive.
+- Float primitives being compared to other float primitives are first
+type-cast to float64.
+- If one of the subjects is `string` and the other is `[]byte`, the
+`[]byte` is type-cast to `string`.
+- Integer primitives being compared to float primitives are first type-cast
+to the largest size of the underlying signed or unsigned integer
+primitive.
+
+When neither `NoCast` nor `NoConvert` is passed, the Go type primitive of
+the compared subjects must be convertible. All cases handled by `NoCast` are
+also handled by `NoConvert`. In addition, Go type primitives are convertible
+in the following cases, all of which are transitive:
+
+- Integer primitives are convertible to float, string, []byte and bool
+primitives.
+- Float primitives are convertible to integer, string and []byte primitives.
+- Float primitives are not convertible to bool primitives.
+
 ## Compare options
 
 All functions in the `cmp` package accept zero or more `Option`s that influence

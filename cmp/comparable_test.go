@@ -28,7 +28,7 @@ func TestComparable_Invariants(t *testing.T) {
 		{testtypes.MyIntType(1), []int{1}},
 		{int(1), []testtypes.MyIntType{testtypes.MyIntType(0)}},
 		{int(1), testtypes.MySliceIntType{0}},
-		// Bool primitives can never be compared to float rimitives.
+		// Bool primitives can never be compared to float primitives.
 		{true, float32(1)},
 		{false, float64(1)},
 	}
@@ -233,9 +233,8 @@ func ExampleComparable_invariants() {
 		"Is int(0) comparable to a slice of int(0)? %t\n",
 		cmp.Comparable(int(0), []int{int(0)}),
 	)
-	// With one exception: a []byte is considered BOTH a scalar and a slice. A
-	// []byte is comparable to a scalar and comparable to a slice of integer
-	// primitives.
+	// With one exception: a []byte can be compared to both a scalar and a
+	// slice of scalar.
 	fmt.Printf(
 		"Is []byte comparable to a string? %t\n",
 		cmp.Comparable([]byte("foo"), "foo"),
@@ -246,16 +245,13 @@ func ExampleComparable_invariants() {
 	)
 
 	f := func() {}
+	c := make(chan struct{}, 1)
 
 	// Functions and channels are never comparable.
 	fmt.Printf(
 		"Is a func comparable to the exact same func? %t\n",
 		cmp.Comparable(f, f),
 	)
-
-	c := make(chan struct{}, 1)
-
-	// Functions and channels are never comparable.
 	fmt.Printf(
 		"Is a channel comparable to the exact same channel? %t\n",
 		cmp.Comparable(c, c),
@@ -270,6 +266,96 @@ func ExampleComparable_invariants() {
 	// Is []byte comparable to a slice of int64? true
 	// Is a func comparable to the exact same func? false
 	// Is a channel comparable to the exact same channel? false
+}
+
+func TestComparable_TypeDefinitions(t *testing.T) {
+	assert := assert.New(t)
+
+	itd := testtypes.MyIntType(42)
+	i := int(42)
+
+	uitd := testtypes.MyUintType(42)
+	ui := uint(42)
+
+	assert.True(cmp.Comparable(itd, i))
+	assert.True(cmp.Comparable(itd, i, cmp.NoCast))
+	assert.True(cmp.Comparable(itd, i, cmp.NoConvert))
+	assert.False(cmp.Comparable(itd, i, cmp.NoResolveTypeDef))
+
+	assert.True(cmp.Comparable(uitd, ui))
+	assert.True(cmp.Comparable(uitd, ui, cmp.NoCast))
+	assert.True(cmp.Comparable(uitd, ui, cmp.NoConvert))
+	assert.False(cmp.Comparable(uitd, ui, cmp.NoResolveTypeDef))
+
+	// Two type definitions are resolved
+	assert.True(cmp.Comparable(itd, uitd))
+	// resolving type definitions don't change the logic of no cast, which
+	// cares about size and sign of the integer.
+	assert.False(cmp.Comparable(itd, uitd, cmp.NoCast))
+	// If we can't resolve the type definitions, we cannot compare...
+	assert.False(cmp.Comparable(itd, uitd, cmp.NoResolveTypeDef))
+
+	// Byte arrays are special since they are both scalars and slices.
+	batd := testtypes.MyByteArrayType("foo")
+	ba := []byte("foo")
+	std := testtypes.MyStringType("foo")
+	s := "foo"
+
+	assert.True(cmp.Comparable(batd, ba))
+	// And they are compared as strings even when using no cast.
+	assert.True(cmp.Comparable(batd, s, cmp.NoCast))
+	assert.True(cmp.Comparable(batd, std, cmp.NoCast))
+	// If we can't resolve the type definitions, we canot compare...
+	assert.False(cmp.Comparable(batd, s, cmp.NoResolveTypeDef))
+	assert.False(cmp.Comparable(batd, std, cmp.NoResolveTypeDef))
+}
+
+// By default, [Comparable] resolves any type definitions to the underlying
+// primitive types and compares the underlying types. Passing
+// [NoResolveTypeDef] disables this functionality and means that [Comparable]
+// will return false when comparing a variable with a primitive type to a
+// variable of a the same underlying primitive type even if the underlying
+// values are the same.
+func ExampleComparable_type_definitions() {
+
+	type myIntType int
+	type myUintType uint
+
+	itd := myIntType(42)
+	i := int(42)
+
+	uitd := myUintType(42)
+
+	// type definitions over primitives are resolved to their underlying
+	// primitive before comparison.
+	fmt.Printf(
+		"Is %v (%T) comparable to %v (%T) when passing no options? %t\n",
+		itd, itd, i, i,
+		cmp.Comparable(itd, i),
+	)
+
+	// But the same things are not equal when passing the
+	// [cmp.NoResolveTypeDef] option.
+	fmt.Printf(
+		"Is %v (%T) comparable to %v (%T) when passing cmp.NoResolveTypeDef? %t\n",
+		itd, itd, i, i,
+		cmp.Comparable(itd, i, cmp.NoResolveTypeDef),
+	)
+
+	// Resolving type definitions happens before any casting or conversion of
+	// the subjects, so passing [cmp.NoCast] when resolving type definitions
+	// still results in the same comparison logic just on the underlying
+	// primitive.
+	fmt.Printf(
+		"Is %v (%T) comparable to %v (%T) when passing cmp.NoCast? %t\n",
+		itd, itd, uitd, uitd,
+		cmp.Comparable(itd, uitd, cmp.NoCast),
+	)
+
+	// Output:
+	// Is 42 (cmp_test.myIntType) comparable to 42 (int) when passing no options? true
+	// Is 42 (cmp_test.myIntType) comparable to 42 (int) when passing cmp.NoResolveTypeDef? false
+	// Is 42 (cmp_test.myIntType) comparable to 42 (cmp_test.myUintType) when passing cmp.NoCast? false
 }
 
 func TestComparable_DefaultOptions(t *testing.T) {

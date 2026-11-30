@@ -282,11 +282,12 @@ func TestEqual_TypeDefinitions(t *testing.T) {
 	assert.False(cmp.Equal(batd, std, cmp.NoResolveTypeDef))
 }
 
-// By default, Equal resolves any type definitions to the underlying primitive
-// types and compares the underlying types. Passing [cmp.NoResolveTypeDef]
-// disables this functionality and means that [Equal] will return false when
-// comparing a variable with a primitive type to a variable of a the same
-// underlying primitive type even if the underlying values are the same.
+// By default, [Equal] resolves any type definitions to the underlying
+// primitive types and compares the underlying types. Passing
+// [NoResolveTypeDef] disables this functionality and means that [Equal] will
+// return false when comparing a variable with a primitive type to a variable
+// of a the same underlying primitive type even if the underlying values are
+// the same.
 func ExampleEqual_type_definitions() {
 
 	type myIntType int
