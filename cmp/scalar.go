@@ -186,10 +186,25 @@ func compareScalars(a any, b any, opts Options) int {
 	}
 }
 
+// compareBool returns an int representing whether the two bool arguments are
+// "less than" each other. If a is the same as b, returns 0. if a is true and b
+// is false, returns 1. if a is false and b is true, returns -1.
+func compareBool(a, b bool) int {
+	switch {
+	case a == b:
+		return 0
+	case a:
+		return 1
+	default:
+		return -1
+	}
+}
+
 // compareScalarsNoCast returns 0 if the value of the supplied primitives are
-// equal per the supplied Options, -1 if the value of a is less than b and 1 if
-// the value of a is greater than b. No type casting up to the largest size of
-// the underlying type is done.
+// equal or not comparable, -1 if the value of a is less than b and 1 if the
+// value of a is greater than b.
+//
+// No type casting up to the largest size of the underlying type is done.
 func compareScalarsNoCast(a any, b any) int {
 	switch a := a.(type) {
 	case int:
@@ -197,21 +212,21 @@ func compareScalarsNoCast(a any, b any) int {
 		case int:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case int8:
 		switch b := b.(type) {
 		case int8:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case int16:
 		switch b := b.(type) {
 		case int16:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case int32:
 		switch b := b.(type) {
@@ -219,21 +234,21 @@ func compareScalarsNoCast(a any, b any) int {
 		case int32:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case int64:
 		switch b := b.(type) {
 		case int64:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case uint:
 		switch b := b.(type) {
 		case uint:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case uint8:
 		switch b := b.(type) {
@@ -241,52 +256,70 @@ func compareScalarsNoCast(a any, b any) int {
 		case uint8:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case uint16:
 		switch b := b.(type) {
 		case uint16:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case uint32:
 		switch b := b.(type) {
 		case uint32:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case uint64:
 		switch b := b.(type) {
 		case uint64:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case string:
 		switch b := b.(type) {
 		case string:
 			return gocmp.Compare(a, b)
+		case []byte:
+			return gocmp.Compare(a, string(b))
 		default:
-			return -1
+			return 0
+		}
+	case []byte:
+		switch b := b.(type) {
+		case string:
+			return gocmp.Compare(string(a), b)
+		case []byte:
+			return gocmp.Compare(string(a), string(b))
+		default:
+			return 0
 		}
 	case float32:
 		switch b := b.(type) {
 		case float32:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
 		}
 	case float64:
 		switch b := b.(type) {
 		case float64:
 			return gocmp.Compare(a, b)
 		default:
-			return -1
+			return 0
+		}
+	case bool:
+		switch b := b.(type) {
+		case bool:
+			return compareBool(a, b)
+		default:
+			return 0
 		}
 	default:
-		return -1
+		return 0
 	}
 }
 
@@ -305,7 +338,7 @@ func compareScalarsCast(a any, b any) int {
 			bi, _ := cast.ToInt64(b)
 			return gocmp.Compare(ai, bi)
 		default:
-			return -1
+			return 0
 		}
 	case uint, uint8, uint16, uint32, uint64:
 		au, _ := cast.ToUint64(a)
@@ -317,7 +350,7 @@ func compareScalarsCast(a any, b any) int {
 			bu, _ := cast.ToUint64(b)
 			return gocmp.Compare(au, bu)
 		default:
-			return -1
+			return 0
 		}
 	case float32, float64:
 		af, _ := cast.ToFloat64(a)
@@ -329,17 +362,26 @@ func compareScalarsCast(a any, b any) int {
 			bf, _ := cast.ToFloat64(b)
 			return gocmp.Compare(af, bf)
 		default:
-			return -1
+			return 0
 		}
-	case string:
+	case string, []byte:
+		as, _ := cast.ToString(a)
 		switch b := b.(type) {
-		case string:
-			return gocmp.Compare(a, b)
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			return gocmp.Compare(as, bs)
 		default:
-			return -1
+			return 0
+		}
+	case bool:
+		switch b := b.(type) {
+		case bool:
+			return compareBool(a, b)
+		default:
+			return 0
 		}
 	default:
-		return -1
+		return 0
 	}
 }
 
@@ -357,14 +399,15 @@ func compareScalarsConvert(a any, b any, opts Options) int {
 			float32, float64:
 			bi, _ := cast.ToInt64(b)
 			return gocmp.Compare(ai, bi)
-		case string:
-			bi, err := strconv.Atoi(b)
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			bi, err := strconv.Atoi(bs)
 			if err != nil {
-				return -1
+				return 0
 			}
 			return gocmp.Compare(ai, int64(bi))
 		default:
-			return -1
+			return 0
 		}
 	case uint, uint8, uint16, uint32, uint64:
 		au, _ := cast.ToUint64(a)
@@ -375,14 +418,15 @@ func compareScalarsConvert(a any, b any, opts Options) int {
 			float32, float64:
 			bu, _ := cast.ToUint64(b)
 			return gocmp.Compare(au, bu)
-		case string:
-			bu, err := strconv.Atoi(b)
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			bu, err := strconv.Atoi(bs)
 			if err != nil {
-				return -1
+				return 0
 			}
 			return gocmp.Compare(au, uint64(bu))
 		default:
-			return -1
+			return 0
 		}
 	case float32, float64:
 		af, _ := cast.ToFloat64(a)
@@ -395,48 +439,72 @@ func compareScalarsConvert(a any, b any, opts Options) int {
 			uint, uint8, uint16, uint32, uint64:
 			bf, _ := cast.ToFloat64(b)
 			return gocmp.Compare(af, bf)
-		case string:
+		case string, []byte:
+			bs, _ := cast.ToString(b)
 			// String and Float ScalarTypes are equivalent comparable. When
 			// comparing String and Float scalars, [Equivalent] determines the
 			// number of decimal places in the String scalar and uses
 			// [fmt.Sprintf] to create a `string` from the underlying `float`
 			// value and then compares the resulting strings to each other.
-			places, err := convert.DecimalPlacesInFloatString(b)
+			places, err := convert.DecimalPlacesInFloatString(bs)
 			if err != nil {
-				return -1
+				return 0
 			}
 			as := convert.ToFloatString(af, places)
-			return gocmp.Compare(as, b)
+			return gocmp.Compare(as, bs)
 		default:
-			return -1
+			return 0
 		}
-	case string:
+	case string, []byte:
+		as, _ := cast.ToString(a)
 		switch b := b.(type) {
-		case string:
-			return gocmp.Compare(a, b)
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			return gocmp.Compare(as, bs)
 		case
-			int, int8, int16, int32, int64:
+			int, int8, int16, int32, int64,
+			uint, uint8, uint16, uint32, uint64:
 			bi, _ := cast.ToInt64(b)
 			bs := strconv.Itoa(int(bi))
-			return gocmp.Compare(a, bs)
-		case
-			uint, uint8, uint16, uint32, uint64:
-			bu, _ := cast.ToUint64(b)
-			bs := strconv.Itoa(int(bu))
-			return gocmp.Compare(a, bs)
+			return gocmp.Compare(as, bs)
 		case float32, float64:
 			bf, _ := cast.ToFloat64(b)
-			places, err := convert.DecimalPlacesInFloatString(a)
+			places, err := convert.DecimalPlacesInFloatString(as)
 			if err != nil {
-				return -1
+				return 0
 			}
 			bs := convert.ToFloatString(bf, places)
-			return gocmp.Compare(a, bs)
+			return gocmp.Compare(as, bs)
+		case bool:
+			ab, err := strconv.ParseBool(as)
+			if err != nil {
+				return 0
+			}
+			return compareBool(ab, b)
 		default:
-			return -1
+			return 0
+		}
+	case bool:
+		switch b := b.(type) {
+		case bool:
+			return compareBool(a, b)
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			bb, err := strconv.ParseBool(bs)
+			if err != nil {
+				return 0
+			}
+			return compareBool(a, bb)
+		case
+			int, int8, int16, int32, int64,
+			uint, uint8, uint16, uint32, uint64:
+			bi, _ := cast.ToInt64(b)
+			return compareBool(a, (bi != int64(0)))
+		default:
+			return 0
 		}
 	default:
-		return -1
+		return 0
 	}
 }
 

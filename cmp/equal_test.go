@@ -111,6 +111,25 @@ func TestEqual_Invariants(t *testing.T) {
 	equals := [][2]any{
 		// if both a and b are `nil`, Equal always returns true
 		{nil, nil},
+		// Equal with scalar primitives with the same value returns true.
+		{int(1), int(1)},
+		{int8(1), int8(1)},
+		{int16(1), int16(1)},
+		{int32(1), int32(1)},
+		{int64(1), int64(1)},
+		{uint(1), uint(1)},
+		{uint8(1), uint8(1)},
+		{uint16(1), uint16(1)},
+		{uint32(1), uint32(1)},
+		{uint64(1), uint64(1)},
+		{float32(1), float32(1)},
+		{float64(1), float64(1)},
+		{true, true},
+		// string and []byte are considered the same scalar type regardless of
+		// options.
+		{"foo", "foo"},
+		{"foo", []byte("foo")},
+		{[]byte("foo"), []byte("foo")},
 	}
 
 	t.Run("equal", func(t *testing.T) {

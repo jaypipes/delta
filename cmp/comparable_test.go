@@ -107,7 +107,7 @@ func TestComparable_Invariants(t *testing.T) {
 	})
 
 	comparables := [][2]any{
-		// if either a or b is `nil`, Comparable always returns false
+		// if either a or b is `nil`, Comparable always returns true.
 		{nil, nil},
 		{nil, 1},
 		// scalar primitives compared to themselves are always comparable.

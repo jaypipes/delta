@@ -19,7 +19,7 @@ func Equal(a any, b any, opts ...Option) bool {
 	for _, opt := range opts {
 		opt(&o)
 	}
-	return equal(a, b, o)
+	return equalAny(a, b, o)
 }
 
 // EqualComparable returns two bools. The first bool indicates whether the
@@ -30,15 +30,13 @@ func EqualComparable(a any, b any, opts ...Option) (bool, bool) {
 	for _, opt := range opts {
 		opt(&o)
 	}
-	if !Comparable(a, b, opts...) {
+	if !comparableAny(a, b, o) {
 		return false, false
 	}
-	return equal(a, b, o), true
+	return equalAny(a, b, o), true
 }
 
-// equal returns true if the two comparable subjects are equal per
-// the supplied Options.
-func equal(a any, b any, opts Options) bool {
+func equalAny(a any, b any, opts Options) bool {
 	// two nils are always equal.
 	if a == nil && b == nil {
 		return true
@@ -83,7 +81,7 @@ func equal(a any, b any, opts Options) bool {
 	bIsBA := types.IsByteArray(br)
 
 	if aIsBA && bIsBA {
-		return equalSlices(ar, br, opts)
+		return equalScalars(ar, br, opts)
 	}
 
 	aIsScalar := types.IsScalar(ar)
