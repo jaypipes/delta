@@ -12,11 +12,7 @@ import (
 func TestEqual_Invariants(t *testing.T) {
 	f := func() {}
 	c := make(chan struct{}, 1)
-	notEquals := [][2]any{
-		// if only a or b is `nil`, Equal always returns false
-		{nil, 1},
-		// nil is not the same as a nil interface.
-		{testtypes.NilInterface, testtypes.NotNilInterface},
+	notComparable := [][2]any{
 		// func and channel types are not comparable and supplying even the
 		// exact same func or channel as both arguments to Equal will return
 		// false.
@@ -24,6 +20,8 @@ func TestEqual_Invariants(t *testing.T) {
 		{f, f},
 		{c, 1},
 		{c, c},
+		// nil is not the same as a nil interface.
+		{testtypes.NilInterface, testtypes.NotNilInterface},
 		// scalars are not comparable with non-scalars regardless of supplied
 		// options and therefore are never equal.
 		{"1", []struct{ a int }{{1}}},
@@ -37,11 +35,148 @@ func TestEqual_Invariants(t *testing.T) {
 		// You cannot compare a slice to a record
 		{[]string{"1"}, struct{ a int }{1}},
 	}
+	t.Run("not comparable", func(t *testing.T) {
+		assert := assert.New(t)
+		for _, pair := range notComparable {
+			a := pair[0]
+			b := pair[1]
+
+			for _, opt := range [][]cmp.Option{
+				[]cmp.Option{}, // default opts...
+				[]cmp.Option{cmp.NoResolveTypeDef},
+				[]cmp.Option{cmp.NoCast},
+				[]cmp.Option{cmp.NoConvert},
+			} {
+				eq, ok := cmp.EqualComparable(a, b, opt...)
+				assert.False(ok)
+				assert.False(eq)
+				// EqualComparable is transitive, so reverse the argument order and
+				// verify same result.
+				eq, ok = cmp.EqualComparable(b, a, opt...)
+				assert.False(ok)
+				assert.False(eq)
+			}
+
+			assert.False(
+				cmp.Equal(a, b),
+				fmt.Sprintf(
+					"[no options] expected %v (%T) "+
+						"and %v (%T) not to be equal",
+					a, a, b, b,
+				),
+			)
+			// Equal is transitive, so reverse the argument order and verify
+			// same result.
+			assert.False(
+				cmp.Equal(b, a),
+				fmt.Sprintf(
+					"[no options] expected %v (%T) "+
+						"and %v (%T) not to be equal",
+					b, b, a, a,
+				),
+			)
+			assert.False(
+				cmp.Equal(a, b, cmp.NoResolveTypeDef),
+				fmt.Sprintf(
+					"[no resolve type def] expected %v (%T) "+
+						"and %v (%T) not to be equal",
+					a, a, b, b,
+				),
+			)
+			assert.False(
+				cmp.Equal(b, a, cmp.NoResolveTypeDef),
+				fmt.Sprintf(
+					"[no resolve type def] expected %v (%T) and "+
+						"%v (%T) not to be equal",
+					b, b, a, a,
+				),
+			)
+			assert.False(
+				cmp.Equal(a, b, cmp.NoCast),
+				fmt.Sprintf(
+					"[no cast] expected %v (%T) "+
+						"and %v (%T) not to be equal",
+					a, a, b, b,
+				),
+			)
+			assert.False(
+				cmp.Equal(b, a, cmp.NoCast),
+				fmt.Sprintf(
+					"[no cast] expected %v (%T) and "+
+						"%v (%T) not to be equal",
+					b, b, a, a,
+				),
+			)
+			assert.False(
+				cmp.Equal(a, b, cmp.NoConvert),
+				fmt.Sprintf(
+					"[no convert] expected %v (%T) "+
+						"and %v (%T) not to be equal",
+					a, a, b, b,
+				),
+			)
+			assert.False(
+				cmp.Equal(b, a, cmp.NoConvert),
+				fmt.Sprintf(
+					"[no convert] expected %v (%T) and "+
+						"%v (%T) not to be equal",
+					b, b, a, a,
+				),
+			)
+		}
+	})
+
+	notEquals := [][2]any{
+		// if only a or b is `nil`, Equal always returns false
+		{nil, 1},
+		// same exact types but different values.
+		{int(0), int(1)},
+		{int8(0), int8(1)},
+		{int16(0), int16(1)},
+		{int32(0), int32(1)},
+		{int64(0), int64(1)},
+		{uint(0), uint(1)},
+		{uint8(0), uint8(1)},
+		{uint16(0), uint16(1)},
+		{uint32(0), uint32(1)},
+		{uint64(0), uint64(1)},
+		{float32(0), float32(1)},
+		{float64(0), float64(1)},
+		{false, true},
+		// string and []byte are considered the same scalar type regardless of
+		// options.
+		{"a", "b"},
+		{"a", []byte("b")},
+		{[]byte("a"), []byte("b")},
+		// Compare with slice of same type scalar primitives with different
+		// values.
+		{[]int{0}, []int{1}},
+		{[]int8{0}, []int8{1}},
+		{[]int16{0}, []int16{1}},
+		{[]int32{0}, []int32{1}},
+		{[]int64{0}, []int64{1}},
+		{[]uint{0}, []uint{1}},
+		{[]uint8{0}, []uint8{1}},
+		{[]uint16{0}, []uint16{1}},
+		{[]uint32{0}, []uint32{1}},
+		{[]uint64{0}, []uint64{1}},
+		{[]float32{0}, []float32{1}},
+		{[]float64{0}, []float64{1}},
+		{[]bool{false}, []bool{true}},
+		{[]string{"a"}, []string{"b"}},
+		{[]string{"a"}, [][]byte{[]byte("b")}},
+		{[][]byte{[]byte("a")}, [][]byte{[]byte("b")}},
+	}
 	t.Run("not equal", func(t *testing.T) {
 		assert := assert.New(t)
 		for _, pair := range notEquals {
 			a := pair[0]
 			b := pair[1]
+
+			// All of these are comparable, just not equal...
+			_, ok := cmp.EqualComparable(a, b)
+			assert.True(ok)
+
 			assert.False(
 				cmp.Equal(a, b),
 				fmt.Sprintf(
