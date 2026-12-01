@@ -2,7 +2,6 @@ package cmp_test
 
 import (
 	"fmt"
-	"slices"
 	"testing"
 
 	"github.com/jaypipes/delta/cmp"
@@ -11,7 +10,6 @@ import (
 )
 
 func TestEqual_Invariants(t *testing.T) {
-
 	f := func() {}
 	c := make(chan struct{}, 1)
 	notEquals := [][2]any{
@@ -33,6 +31,11 @@ func TestEqual_Invariants(t *testing.T) {
 		{testtypes.MyIntType(1), []int{1}},
 		{int(1), []testtypes.MyIntType{testtypes.MyIntType(0)}},
 		{int(1), testtypes.MySliceIntType{0}},
+		// Bool primitives can never be compared to float primitives.
+		{true, float32(1)},
+		{false, float64(1)},
+		// You cannot compare a slice to a record
+		{[]string{"1"}, struct{ a int }{1}},
 	}
 	t.Run("not equal", func(t *testing.T) {
 		assert := assert.New(t)
@@ -130,6 +133,23 @@ func TestEqual_Invariants(t *testing.T) {
 		{"foo", "foo"},
 		{"foo", []byte("foo")},
 		{[]byte("foo"), []byte("foo")},
+		// Equal with slice of scalar primitives with same value returns true.
+		{[]int{1}, []int{1}},
+		{[]int8{1}, []int8{1}},
+		{[]int16{1}, []int16{1}},
+		{[]int32{1}, []int32{1}},
+		{[]int64{1}, []int64{1}},
+		{[]uint{1}, []uint{1}},
+		{[]uint8{1}, []uint8{1}},
+		{[]uint16{1}, []uint16{1}},
+		{[]uint32{1}, []uint32{1}},
+		{[]uint64{1}, []uint64{1}},
+		{[]float32{1}, []float32{1}},
+		{[]float64{1}, []float64{1}},
+		{[]bool{true}, []bool{true}},
+		{[]string{"foo"}, []string{"foo"}},
+		{[]string{"foo"}, [][]byte{[]byte("foo")}},
+		{[][]byte{[]byte("foo")}, [][]byte{[]byte("foo")}},
 	}
 
 	t.Run("equal", func(t *testing.T) {
@@ -349,139 +369,227 @@ func ExampleEqual_type_definitions() {
 	// Is 42 (cmp_test.myIntType) equal to 42 (cmp_test.myUintType) when passing cmp.NoCast? false
 }
 
-func TestEqual_DefaultOptions(t *testing.T) {
-	notEquals := [][2]any{
-		// slices of primitives or primitive type definitions are
-		// comparable only if the element type is comparable.
-		{[]string{"1"}, []struct{ a int }{{1}}},
+func TestEqual_Scalar_Convert(t *testing.T) {
+	assert := assert.New(t)
+
+	// Integers, floats and numeric strings are converted to a comparable type.
+	i42 := int(42)
+	i43 := int(43)
+	u42 := uint(42)
+	u43 := uint(43)
+	s42 := "42"
+	s43 := "43"
+	ba42 := []byte("42")
+	ba43 := []byte("43")
+	f3242 := float32(42)
+	f3243 := float32(43)
+	f6442 := float64(42)
+	f6443 := float64(43)
+
+	pairs := [][2]any{
+		{i42, i43},
+		{i42, u43},
+		{i42, s43},
+		{i42, ba43},
+		{i42, f3243},
+		{i42, f6443},
+
+		{u42, i43},
+		{u42, u43},
+		{u42, s43},
+		{u42, ba43},
+		{u42, f3243},
+		{u42, f6443},
+
+		{s42, i43},
+		{s42, u43},
+		{s42, s43},
+		{s42, ba43},
+		{s42, f3243},
+		{s42, f6443},
+
+		{ba42, i43},
+		{ba42, u43},
+		{ba42, s43},
+		{ba42, ba43},
+		{ba42, f3243},
+		{ba42, f6443},
+
+		{f3242, i43},
+		{f3242, u43},
+		{f3242, s43},
+		{f3242, ba43},
+		{f3242, f3243},
+		{f3242, f6443},
+
+		{f6442, i43},
+		{f6442, u43},
+		{f6442, s43},
+		{f6442, ba43},
+		{f6442, f3243},
+		{f6442, f6443},
 	}
-	t.Run("not equal", func(t *testing.T) {
-		assert := assert.New(t)
-		for _, pair := range notEquals {
-			a := pair[0]
-			b := pair[1]
-			assert.False(
-				cmp.Equal(a, b),
-				fmt.Sprintf(
-					"expected %v (%T) and %v (%T) not to be equal",
-					a, a, b, b,
-				),
-			)
-			// Equal is transitive, so reverse the argument order and verify
-			// same result.
-			assert.False(
-				cmp.Equal(b, a),
-				fmt.Sprintf(
-					"expected %v (%T) and %v (%T) not to be equal",
-					b, b, a, a,
-				),
-			)
-		}
-	})
-
-	equals := slices.Concat(
-		testtypes.UniquePairsPrimitiveIntegerZeroValues,
-		testtypes.UniquePairsPrimitiveFloatZeroValues,
-		testtypes.UniquePairsSlicePrimitiveIntegerZeroValues,
-		testtypes.UniquePairsSlicePrimitiveFloatZeroValues,
-		// default compare options treat Go type definitions as their
-		// underlying primitive type.
-		testtypes.UniquePairsPrimitiveTypeDefIntegerZeroValues,
-		testtypes.UniquePairsPrimitiveTypeDefFloatZeroValues,
-		testtypes.UniquePairsSlicePrimitiveTypeDefIntegerZeroValues,
-		testtypes.UniquePairsSlicePrimitiveTypeDefFloatZeroValues,
-		[][2]any{
-			// slices of primitives or primitive type definitions are
-			// comparable if the underlying element type is comparable.
-			{[]string{"1"}, []int{1}},
-			{[]string{"1"}, [][]byte{[]byte("1")}},
-			// Type definitions are first resolved to their underlying type and
-			// then compared.
-			{testtypes.MyIntType(0), 0},
-			{testtypes.MyUintType(0), uint(0)},
-			{testtypes.MyInt64Type(0), int64(0)},
-			{testtypes.MyStringType("0"), int64(0)},
-			{testtypes.MyByteArrayType("0"), int64(0)},
-			{[]string{"1"}, []testtypes.MyIntType{testtypes.MyIntType(1)}},
-		},
-	)
-
-	t.Run("equal", func(t *testing.T) {
-		assert := assert.New(t)
-		for _, pair := range equals {
-			a := pair[0]
-			b := pair[1]
-			assert.True(
-				cmp.Equal(a, b),
-				fmt.Sprintf(
-					"expected %v (%T) and %v (%T) to be equal",
-					a, a, b, b,
-				),
-			)
-			// Equal is transitive, so reverse the argument order and verify
-			// same result.
-			assert.True(
-				cmp.Equal(b, a),
-				fmt.Sprintf(
-					"expected %v (%T) and %v (%T) to be equal",
-					b, b, a, a,
-				),
-			)
-		}
-	})
-}
-
-// Calling Equal with no options causes the two subject types to be
-// evaluated for comparability using conversion rules after the subjects have
-// had any type definitions resolved to their underlying primitive types.
-func ExampleEqual_default_options() {
-	type myStructType struct {
-		A int
-	}
-
-	type myIntType int
-	type myUint64Type uint64
-
-	comps := [][2]any{
-		// Comparing two integer types with the default options ignores any
-		// size and sign of the underlying integer primitive, so for all of the
-		// following, Equal will return true..
-		{0, int8(0)},
-		{int(0), uint(0)},
-		{myIntType(0), int(0)},
-		{uint32(42), uint64(42)},
-		{myUint64Type(42), uint64(42)},
-		// A string is directly comparable to a []byte.
-		{"1", []byte("1")},
-		// slices are resolved to their underlying primitive
-		{[]string{"a", "b"}, [][]byte{[]byte("a"), []byte("b")}},
-		{map[string]string{"a": "b"}, 1},
-		{[]byte("1"), string("1")},
-		{string("1"), 1},
-		{string("1"), uint(1)},
-		{"0", myIntType(0)},
-	}
-	for _, pair := range comps {
+	for _, pair := range pairs {
 		a := pair[0]
 		b := pair[1]
-		fmt.Printf(
-			"Is %v (%T) equal to %v (%T)? %t\n",
-			a, a, b, b,
+		assert.False(
 			cmp.Equal(a, b),
+			fmt.Sprintf(
+				"expected Equal %v (%T) and "+
+					"%v (%T) to return false",
+				a, a, b, b,
+			),
+		)
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same result.
+		assert.False(
+			cmp.Equal(b, a),
+			fmt.Sprintf(
+				"expected Equal %v (%T) and "+
+					"%v (%T) to return false",
+				b, b, a, a,
+			),
 		)
 	}
 
-	// Output:
-	// Is 0 (int) equal to 0 (int8)? true
-	// Is 0 (int) equal to 0 (uint)? true
-	// Is 0 (cmp_test.myIntType) equal to 0 (int)? true
-	// Is 42 (uint32) equal to 42 (uint64)? true
-	// Is 42 (cmp_test.myUint64Type) equal to 42 (uint64)? true
-	// Is 1 (string) equal to [49] ([]uint8)? true
-	// Is [a b] ([]string) equal to [[97] [98]] ([][]uint8)? true
-	// Is map[a:b] (map[string]string) equal to 1 (int)? false
-	// Is [49] ([]uint8) equal to 1 (string)? true
-	// Is 1 (string) equal to 1 (int)? true
-	// Is 1 (string) equal to 1 (uint)? true
-	// Is 0 (string) equal to 0 (cmp_test.myIntType)? true
+	// When one of the things being compared is a bool and the other thing is a
+	// string or integer, Equal uses bool-comparison logic.
+	i0 := int(0)
+	i1 := int(1)
+	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
+	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
+
+	assert.True(cmp.Equal(false, i0))
+	assert.False(cmp.Equal(true, i0))
+	assert.True(cmp.Equal(true, i1))
+	assert.False(cmp.Equal(false, i1))
+
+	for _, sTruthy := range sTruthyVals {
+		assert.True(cmp.Equal(true, sTruthy))
+		assert.False(cmp.Equal(false, sTruthy))
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same value
+		assert.False(cmp.Equal(sTruthy, false))
+	}
+
+	for _, sFalsy := range sFalsyVals {
+		assert.True(cmp.Equal(false, sFalsy))
+		assert.False(cmp.Equal(true, sFalsy))
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same value
+		assert.False(cmp.Equal(sFalsy, true))
+	}
+}
+
+func TestEqual_Slice_Convert(t *testing.T) {
+	assert := assert.New(t)
+
+	// Slices of integers, floats and numeric strings are converted to slices
+	// of a comparable type.
+	i42 := []int{42}
+	i43 := []int{43}
+	u42 := []uint{42}
+	u43 := []uint{43}
+	s42 := []string{"42"}
+	s43 := []string{"43"}
+	ba42 := [][]byte{[]byte("42")}
+	ba43 := [][]byte{[]byte("43")}
+	f3242 := []float32{42}
+	f3243 := []float32{43}
+	f6442 := []float64{42}
+	f6443 := []float64{43}
+
+	pairs := [][2]any{
+		{i42, i43},
+		{i42, u43},
+		{i42, s43},
+		{i42, ba43},
+		{i42, f3243},
+		{i42, f6443},
+
+		{u42, i43},
+		{u42, u43},
+		{u42, s43},
+		{u42, ba43},
+		{u42, f3243},
+		{u42, f6443},
+
+		{s42, i43},
+		{s42, u43},
+		{s42, s43},
+		{s42, ba43},
+		{s42, f3243},
+		{s42, f6443},
+
+		{ba42, i43},
+		{ba42, u43},
+		{ba42, s43},
+		{ba42, ba43},
+		{ba42, f3243},
+		{ba42, f6443},
+
+		{f3242, i43},
+		{f3242, u43},
+		{f3242, s43},
+		{f3242, ba43},
+		{f3242, f3243},
+		{f3242, f6443},
+
+		{f6442, i43},
+		{f6442, u43},
+		{f6442, s43},
+		{f6442, ba43},
+		{f6442, f3243},
+		{f6442, f6443},
+	}
+	for _, pair := range pairs {
+		a := pair[0]
+		b := pair[1]
+		assert.False(
+			cmp.Equal(a, b),
+			fmt.Sprintf(
+				"expected Equal %v (%T) and "+
+					"%v (%T) to return false",
+				a, a, b, b,
+			),
+		)
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same result.
+		assert.False(
+			cmp.Equal(b, a),
+			fmt.Sprintf(
+				"expected Equal %v (%T) and "+
+					"%v (%T) to return false",
+				b, b, a, a,
+			),
+		)
+	}
+
+	// When one of the things being compared is a slice of bool and the other
+	// thing is a slice of string or integer, Compare uses bool-sort logic.
+	i0 := []int{0}
+	i1 := []int{1}
+	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
+	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
+
+	assert.True(cmp.Equal([]bool{false}, i0))
+	assert.False(cmp.Equal([]bool{true}, i0))
+	assert.True(cmp.Equal([]bool{true}, i1))
+	assert.False(cmp.Equal([]bool{false}, i1))
+
+	for _, sTruthy := range sTruthyVals {
+		assert.True(cmp.Equal([]bool{true}, []string{sTruthy}))
+		assert.False(cmp.Equal([]bool{false}, []string{sTruthy}))
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same value
+		assert.False(cmp.Equal([]string{sTruthy}, []bool{false}))
+	}
+
+	for _, sFalsy := range sFalsyVals {
+		assert.True(cmp.Equal([]bool{false}, []string{sFalsy}))
+		assert.False(cmp.Equal([]bool{true}, []string{sFalsy}))
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same value
+		assert.False(cmp.Equal([]string{sFalsy}, []bool{true}))
+	}
 }

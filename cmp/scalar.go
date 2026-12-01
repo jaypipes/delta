@@ -744,7 +744,7 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 			}
 			return ai == int64(bi)
 		case bool:
-			return (ai == int64(0)) == b
+			return (ai == int64(0)) != b
 		default:
 			return false
 		}
@@ -780,14 +780,14 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 			uint, uint8, uint16, uint32, uint64:
 			bf, _ := cast.ToFloat64(b)
 			return af == bf
-		case string:
+		case string, []byte:
 			// String and Float ScalarTypes are equivalent comparable. When
 			// comparing String and Float scalars, [Equivalent] determines the
 			// number of decimal places in the String scalar and uses
 			// [fmt.Sprintf] to create a `string` from the underlying `float`
 			// value and then compares the resulting strings to each other.
 			bs, _ := cast.ToString(b)
-			places, err := convert.DecimalPlacesInFloatString(b)
+			places, err := convert.DecimalPlacesInFloatString(bs)
 			if err != nil {
 				return false
 			}
@@ -798,46 +798,12 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 		}
 	// when one argument is a string and the other is a []byte, we check for
 	// equality via casting the []byte to a string.
-	case string:
+	case string, []byte:
+		as, _ := cast.ToString(a)
 		switch b := b.(type) {
-		case string:
-			return a == b
-		case []byte:
-			return a == string(b)
-		case
-			int, int8, int16, int32, int64:
-			bi, _ := cast.ToInt64(b)
-			bs := strconv.Itoa(int(bi))
-			return a == bs
-		case
-			uint, uint8, uint16, uint32, uint64:
-			bu, _ := cast.ToUint64(b)
-			bs := strconv.Itoa(int(bu))
-			return a == bs
-		case float32, float64:
-			bf, _ := cast.ToFloat64(b)
-			places, err := convert.DecimalPlacesInFloatString(a)
-			if err != nil {
-				return false
-			}
-			bs := convert.ToFloatString(bf, places)
-			return a == bs
-		case bool:
-			ab, err := strconv.ParseBool(a)
-			if err != nil {
-				return false
-			}
-			return ab == b
-		default:
-			return false
-		}
-	case []byte:
-		as := string(a)
-		switch b := b.(type) {
-		case string:
-			return as == b
-		case []byte:
-			return bytes.Equal(a, b)
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			return as == bs
 		case
 			int, int8, int16, int32, int64:
 			bi, _ := cast.ToInt64(b)
@@ -877,13 +843,10 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 			}
 			return a == bb
 		case
-			int, int8, int16, int32, int64:
-			bi, _ := cast.ToInt64(b)
-			return a == (bi == int64(0))
-		case
+			int, int8, int16, int32, int64,
 			uint, uint8, uint16, uint32, uint64:
-			bu, _ := cast.ToUint64(b)
-			return a == (bu == uint64(0))
+			bi, _ := cast.ToInt64(b)
+			return a == (bi != int64(0))
 		default:
 			return false
 		}

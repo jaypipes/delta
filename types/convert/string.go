@@ -118,11 +118,9 @@ func ToSliceString(subject any) ([]string, bool) {
 		// slices of strings and floats.
 		return nil, false
 	case []bool:
-		out := make([]string, len(subject))
-		for x, el := range subject {
-			out[x] = strconv.FormatBool(el)
-		}
-		return out, true
+		// NOTE(jaypipes): When comparing strings and bools, the strings are
+		// converted to bools, not the other way round.
+		return nil, false
 	default:
 		return nil, false
 	}

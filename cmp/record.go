@@ -12,7 +12,7 @@ func comparableRecords(a any, b any, opts Options) bool {
 // of a is greater than b.
 func compareRecords(a any, b any, opts Options) int {
 	//  TODO
-	return -1
+	return 0
 }
 
 // equalRecords returns true if the two supplied records are equal per the

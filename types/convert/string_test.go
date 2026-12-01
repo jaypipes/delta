@@ -96,6 +96,10 @@ func TestToSliceString(t *testing.T) {
 		[]testtypes.MyStructType{testtypes.MyStructType{}},
 		// slice of slice not convertible
 		[][]string{[]string{"42"}},
+		// Slices of bools are not convertible. Instead, if a subject is a slice of
+		// bool and another subject is a slice of something else, the other
+		// argument is converted to a slice of bool.
+		[]bool{false, true},
 	}
 	t.Run("not convertible", func(t *testing.T) {
 		assert := assert.New(t)
@@ -136,17 +140,12 @@ func TestToSliceString(t *testing.T) {
 
 	// Special cases
 
-	// Bools are converted to strings using [strconv.FormatBool]
-	got, ok := convert.ToSliceString([]bool{false, true})
-	assert.True(t, ok)
-	assert.Equal(t, []string{"false", "true"}, got)
-
 	// Even though this byte array is probably not meant to be compared as a
 	// slice of string, it *is* convertible directly to a []string since every
 	// byte in the byte array is convertible to a string representation of the
 	// uint8 value.
 	exp := []string{"102", "111", "111"}
-	got, ok = convert.ToSliceString([]byte("foo"))
+	got, ok := convert.ToSliceString([]byte("foo"))
 	assert.True(t, ok)
 	assert.Equal(t, exp, got)
 }

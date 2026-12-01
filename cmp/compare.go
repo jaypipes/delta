@@ -19,35 +19,15 @@ func Compare(a any, b any, opts ...Option) int {
 	for _, opt := range opts {
 		opt(&o)
 	}
-	if !comparableAny(a, b, o) {
-		return 0
-	}
 	return compareAny(a, b, o)
 }
 
 func compareAny(a any, b any, opts Options) int {
-	if a == nil && b == nil {
-		return 0
-	}
-	if a == nil {
-		return -1
-	}
-	if b == nil {
-		return 1
-	}
-
-	aIsPrim := types.IsPrimitive(a)
-	bIsPrim := types.IsPrimitive(b)
-
-	if aIsPrim && bIsPrim {
-		return compareScalars(a, b, opts)
-	}
+	ar := a
+	br := b
 
 	aIsTD := types.IsTypeDef(a)
 	bIsTD := types.IsTypeDef(b)
-
-	ar := a
-	br := b
 
 	if aIsTD || bIsTD {
 		if opts.NoResolveTypeDef {
@@ -59,6 +39,26 @@ func compareAny(a any, b any, opts Options) int {
 		if bIsTD {
 			br = types.ResolveTypeDef(b)
 		}
+	}
+
+	if !typeComparable(ar) || !typeComparable(br) {
+		return 0
+	}
+	if ar == nil && br == nil {
+		return 0
+	}
+	if ar == nil {
+		return -1
+	}
+	if br == nil {
+		return 1
+	}
+
+	aIsScalar := types.IsScalar(ar)
+	bIsScalar := types.IsScalar(br)
+
+	if aIsScalar && bIsScalar {
+		return compareScalars(ar, br, opts)
 	}
 
 	// Note that a `[]byte` or a type definition over `[]byte` is comparable to
@@ -73,15 +73,10 @@ func compareAny(a any, b any, opts Options) int {
 		return compareScalars(ar, br, opts)
 	}
 
-	aIsScalar := types.IsScalar(ar)
-	bIsScalar := types.IsScalar(br)
-
 	switch {
 	case aIsBA && bIsScalar:
 		return compareScalars(ar, br, opts)
 	case bIsBA && aIsScalar:
-		return compareScalars(ar, br, opts)
-	case aIsScalar && bIsScalar:
 		return compareScalars(ar, br, opts)
 	case aIsScalar || bIsScalar:
 		// You cannot compare a scalar to a non scalar, so if only one argument
@@ -95,7 +90,6 @@ func compareAny(a any, b any, opts Options) int {
 	if aIsSlice && bIsSlice {
 		return compareSlices(ar, br, opts)
 	}
-
 	if aIsSlice || bIsSlice {
 		// You cannot compare a slice to a non slice, so if only one argument
 		// is a slice, we don't need to go any further.
