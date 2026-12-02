@@ -1,8 +1,25 @@
 package cmp
 
+import (
+	"github.com/jaypipes/delta/types"
+)
+
 // comparableRecords returns true if the two supplied records are comparable
 // per the supplied Options.
+//
+// Any type definition arguments will have already been resolved to their
+// underlying primitives.
 func comparableRecords(a any, b any, opts Options) bool {
+	aIsMap := types.IsMap(a)
+	bIsMap := types.IsMap(b)
+	if aIsMap && bIsMap {
+		if types.IsMapStringString(a) && types.IsMapStringString(b) {
+			return true
+		}
+		if types.IsMapStringAny(a) && types.IsMapStringAny(b) {
+			return true
+		}
+	}
 	// TODO
 	return false
 }

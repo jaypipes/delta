@@ -102,14 +102,14 @@ func TestDiff_Scalar(t *testing.T) {
 			exp:  diff.Delta{},
 		},
 		{
-			name: "string and int comparison NoCast yields diff",
+			name: "string and int comparison NoCast diff kind type",
 			a:    "42",
 			b:    42,
 			opts: []cmp.Option{cmp.NoCast},
 			exp: diff.Delta{
 				{
 					FieldPath: fieldpath.FromString(""),
-					Kind:      diff.DifferenceModify,
+					Kind:      diff.DifferenceType,
 					From:      "42",
 					To:        42,
 				},
@@ -140,7 +140,7 @@ func TestDiff_Scalar(t *testing.T) {
 	for _, c := range cases {
 		d := diff.Diff(c.a, c.b, c.opts...)
 		require.NotNil(d)
-		require.Equal(c.exp, d)
+		require.Equal(c.exp, d, c.name)
 	}
 }
 

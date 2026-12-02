@@ -37,28 +37,15 @@ func EqualComparable(a any, b any, opts ...Option) (bool, bool) {
 }
 
 func equalAny(a any, b any, opts Options) bool {
-	// two nils are always equal.
-	if a == nil && b == nil {
-		return true
-	}
-	// conversely, if only one of the two subjects is nil, they cannot be
-	// equal.
-	if a == nil || b == nil {
+	if !TypeComparable(a) || !TypeComparable(b) {
 		return false
 	}
 
-	aIsPrim := types.IsPrimitive(a)
-	bIsPrim := types.IsPrimitive(b)
-
-	if aIsPrim && bIsPrim {
-		return equalScalars(a, b, opts)
-	}
+	ar := a
+	br := b
 
 	aIsTD := types.IsTypeDef(a)
 	bIsTD := types.IsTypeDef(b)
-
-	ar := a
-	br := b
 
 	if aIsTD || bIsTD {
 		if opts.NoResolveTypeDef {
@@ -70,6 +57,23 @@ func equalAny(a any, b any, opts Options) bool {
 		if bIsTD {
 			br = types.ResolveTypeDef(b)
 		}
+	}
+
+	// two nils are always equal.
+	if a == nil && b == nil {
+		return true
+	}
+	// conversely, if only one of the two subjects is nil, they cannot be
+	// equal.
+	if a == nil || b == nil {
+		return false
+	}
+
+	aIsScalar := types.IsScalar(ar)
+	bIsScalar := types.IsScalar(br)
+
+	if aIsScalar && bIsScalar {
+		return equalScalars(ar, br, opts)
 	}
 
 	// Note that a `[]byte` or a type definition over `[]byte` is comparable to
@@ -84,15 +88,10 @@ func equalAny(a any, b any, opts Options) bool {
 		return equalScalars(ar, br, opts)
 	}
 
-	aIsScalar := types.IsScalar(ar)
-	bIsScalar := types.IsScalar(br)
-
 	switch {
 	case aIsBA && bIsScalar:
 		return equalScalars(ar, br, opts)
 	case bIsBA && aIsScalar:
-		return equalScalars(ar, br, opts)
-	case aIsScalar && bIsScalar:
 		return equalScalars(ar, br, opts)
 	case aIsScalar || bIsScalar:
 		// You cannot compare a scalar to a non scalar, so if only one argument

@@ -23,6 +23,10 @@ func Compare(a any, b any, opts ...Option) int {
 }
 
 func compareAny(a any, b any, opts Options) int {
+	if !TypeComparable(a) || !TypeComparable(b) {
+		return 0
+	}
+
 	ar := a
 	br := b
 
@@ -41,9 +45,6 @@ func compareAny(a any, b any, opts Options) int {
 		}
 	}
 
-	if !typeComparable(ar) || !typeComparable(br) {
-		return 0
-	}
 	if ar == nil && br == nil {
 		return 0
 	}

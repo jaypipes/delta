@@ -28,6 +28,18 @@ func (d *Delta) CollectAt(
 		return
 	}
 
+	if !cmp.TypeComparable(a) || !cmp.TypeComparable(b) {
+		d.Push(
+			Difference{
+				Kind:      DifferenceType,
+				FieldPath: fp,
+				From:      a,
+				To:        b,
+			},
+		)
+		return
+	}
+
 	// First handle `nil`.
 	//
 	// NOTE(jaypipes): `nil` is not the same an interface referencing nil.
@@ -71,54 +83,22 @@ func (d *Delta) CollectAt(
 		}
 	}
 
-	aIsPrim := types.IsPrimitive(a)
-	bIsPrim := types.IsPrimitive(b)
-
-	if aIsPrim && bIsPrim {
-		if cmp.Equal(a, b, opts...) {
-			// No difference... so just return.
-			return
-		}
-		d.Push(
-			Difference{
-				Kind:      DifferenceModify,
-				FieldPath: fp,
-				From:      a,
-				To:        b,
-			},
-		)
-		return
-	}
-
 	o := cmp.Options{}
 	for _, opt := range opts {
 		opt(&o)
 	}
 
-	aIsTD := types.IsTypeDef(a)
-	bIsTD := types.IsTypeDef(b)
-
 	ar := a
 	br := b
 
-	if aIsTD || bIsTD {
-		if o.NoResolveTypeDef {
-			d.Push(
-				Difference{
-					Kind:      DifferenceType,
-					FieldPath: fp,
-					From:      a,
-					To:        b,
-				},
-			)
-			return
-		}
-		if aIsTD {
-			ar = types.ResolveTypeDef(a)
-		}
-		if bIsTD {
-			br = types.ResolveTypeDef(b)
-		}
+	aIsTD := types.IsTypeDef(a)
+	bIsTD := types.IsTypeDef(b)
+
+	if aIsTD {
+		ar = types.ResolveTypeDef(a)
+	}
+	if bIsTD {
+		br = types.ResolveTypeDef(b)
 	}
 
 	// Note that a `[]byte` or a type definition over `[]byte` is comparable to
@@ -129,7 +109,24 @@ func (d *Delta) CollectAt(
 	aIsBA := types.IsByteArray(ar)
 	bIsBA := types.IsByteArray(br)
 
-	if aIsBA && bIsBA {
+	aIsScalar := types.IsScalar(ar)
+	bIsScalar := types.IsScalar(br)
+
+	if aIsBA && bIsScalar ||
+		bIsBA && aIsScalar ||
+		aIsScalar && bIsScalar {
+
+		if !cmp.Comparable(a, b, opts...) {
+			d.Push(
+				Difference{
+					Kind:      DifferenceType,
+					FieldPath: fp,
+					From:      a,
+					To:        b,
+				},
+			)
+			return
+		}
 		if cmp.Equal(a, b, opts...) {
 			// No difference... so just return.
 			return
@@ -144,29 +141,7 @@ func (d *Delta) CollectAt(
 		)
 		return
 	}
-
-	aIsScalar := types.IsScalar(ar)
-	bIsScalar := types.IsScalar(br)
-
-	switch {
-	case
-		aIsBA && bIsScalar ||
-			bIsBA && aIsScalar ||
-			aIsScalar && bIsScalar:
-		if cmp.Equal(a, b, opts...) {
-			// No difference... so just return.
-			return
-		}
-		d.Push(
-			Difference{
-				Kind:      DifferenceModify,
-				FieldPath: fp,
-				From:      a,
-				To:        b,
-			},
-		)
-		return
-	case aIsScalar || bIsScalar:
+	if aIsScalar || bIsScalar {
 		// You cannot compare a scalar to a non scalar, so if only one argument
 		// is a scalar, we don't need to go any further.
 		d.Push(

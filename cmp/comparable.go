@@ -1,6 +1,8 @@
 package cmp
 
 import (
+	"reflect"
+
 	"github.com/jaypipes/delta/types"
 )
 
@@ -15,6 +17,10 @@ func Comparable(a any, b any, opts ...Option) bool {
 }
 
 func comparableAny(a any, b any, opts Options) bool {
+	if !TypeComparable(a) || !TypeComparable(b) {
+		return false
+	}
+
 	ar := a
 	br := b
 
@@ -31,10 +37,6 @@ func comparableAny(a any, b any, opts Options) bool {
 		if bIsTD {
 			br = types.ResolveTypeDef(b)
 		}
-	}
-
-	if !typeComparable(ar) || !typeComparable(br) {
-		return false
 	}
 
 	// We compare nils specially, so if either argument is nil and the other
@@ -89,21 +91,12 @@ func comparableAny(a any, b any, opts Options) bool {
 	return comparableRecords(ar, br, opts)
 }
 
-// typeComparable returns true if the supplied subject is comparable to anything
-// else.
-//
-// Any type definition arguments will have already been resolved to their
-// underlying primitives.
-func typeComparable(subject any) bool {
-	if subject == nil || types.IsScalar(subject) || types.IsRecord(subject) {
+// TypeComparable returns true if the type of the supplied subject is a
+// comparable thing -- i.e. it is not a channel, func, etc.
+func TypeComparable(subject any) bool {
+	if subject == nil {
 		return true
 	}
-	if !types.IsSlice(subject) {
-		return true
-	}
-	el := types.SliceElementZeroValue(subject)
-	if el == nil {
-		return false
-	}
-	return typeComparable(el)
+	k := reflect.TypeOf(subject).Kind()
+	return !(k == reflect.Chan || k == reflect.Func)
 }
