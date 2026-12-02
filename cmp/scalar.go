@@ -1,7 +1,6 @@
 package cmp
 
 import (
-	"bytes"
 	gocmp "cmp"
 	"strconv"
 
@@ -34,103 +33,74 @@ func comparableScalarsNoCast(a any, b any) bool {
 		switch b.(type) {
 		case int:
 			return true
-		default:
-			return false
 		}
 	case int8:
 		switch b.(type) {
 		case int8:
 			return true
-		default:
-			return false
 		}
 	case int16:
 		switch b.(type) {
 		case int16:
 			return true
-		default:
-			return false
 		}
 	case int32:
 		switch b.(type) {
 		case int32:
 			return true
-		default:
-			return false
 		}
 	case int64:
 		switch b.(type) {
 		case int64:
 			return true
-		default:
-			return false
 		}
 	case uint:
 		switch b.(type) {
 		case uint:
 			return true
-		default:
-			return false
 		}
 	case uint8:
 		switch b.(type) {
 		case uint8:
 			return true
-		default:
-			return false
 		}
 	case uint16:
 		switch b.(type) {
 		case uint16:
 			return true
-		default:
-			return false
 		}
 	case uint32:
 		switch b.(type) {
 		case uint32:
 			return true
-		default:
-			return false
 		}
 	case uint64:
 		switch b.(type) {
 		case uint64:
 			return true
-		default:
-			return false
 		}
 	case string:
 		switch b.(type) {
 		case string:
 			return true
-		default:
-			return false
 		}
 	case float32:
 		switch b.(type) {
 		case float32:
 			return true
-		default:
-			return false
 		}
 	case float64:
 		switch b.(type) {
 		case float64:
 			return true
-		default:
-			return false
 		}
 	case bool:
 		switch b.(type) {
 		case bool:
 			return true
-		default:
-			return false
 		}
-	default:
-		return false
 	}
+	return false
 }
 
 // comparableScalarsNoConvert returns true if the two supplied primitives
@@ -147,26 +117,19 @@ func comparableScalarsCast(a any, b any) bool {
 			uint, uint8, uint16, uint32, uint64,
 			float32, float64:
 			return true
-		default:
-			return false
 		}
-	case string:
+	case string, []byte:
 		switch b.(type) {
-		case string:
+		case string, []byte:
 			return true
-		default:
-			return false
 		}
 	case bool:
 		switch b.(type) {
 		case bool:
 			return true
-		default:
-			return false
 		}
-	default:
-		return false
 	}
+	return false
 }
 
 // compareScalars returns 0 if the value of the supplied subjects are equal per
@@ -211,116 +174,78 @@ func compareScalarsNoCast(a any, b any) int {
 		switch b := b.(type) {
 		case int:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case int8:
 		switch b := b.(type) {
 		case int8:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case int16:
 		switch b := b.(type) {
 		case int16:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case int32:
 		switch b := b.(type) {
 		// Note that rune is a type alias for int32
 		case int32:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case int64:
 		switch b := b.(type) {
 		case int64:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case uint:
 		switch b := b.(type) {
 		case uint:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case uint8:
 		switch b := b.(type) {
 		// Note that byte is a type alias for uint8
 		case uint8:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case uint16:
 		switch b := b.(type) {
 		case uint16:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case uint32:
 		switch b := b.(type) {
 		case uint32:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case uint64:
 		switch b := b.(type) {
 		case uint64:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
-	case string:
+	case string, []byte:
+		as, _ := cast.ToString(a)
 		switch b := b.(type) {
-		case string:
-			return gocmp.Compare(a, b)
-		case []byte:
-			return gocmp.Compare(a, string(b))
-		default:
-			return 0
-		}
-	case []byte:
-		switch b := b.(type) {
-		case string:
-			return gocmp.Compare(string(a), b)
-		case []byte:
-			return gocmp.Compare(string(a), string(b))
-		default:
-			return 0
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			return gocmp.Compare(as, bs)
 		}
 	case float32:
 		switch b := b.(type) {
 		case float32:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case float64:
 		switch b := b.(type) {
 		case float64:
 			return gocmp.Compare(a, b)
-		default:
-			return 0
 		}
 	case bool:
 		switch b := b.(type) {
 		case bool:
 			return compareBool(a, b)
-		default:
-			return 0
 		}
-	default:
-		return 0
 	}
+	return 0
 }
 
 // compareScalarsCast returns 0 if the two supplied primitives are equal with
@@ -337,8 +262,6 @@ func compareScalarsCast(a any, b any) int {
 			float32, float64:
 			bi, _ := cast.ToInt64(b)
 			return gocmp.Compare(ai, bi)
-		default:
-			return 0
 		}
 	case uint, uint8, uint16, uint32, uint64:
 		au, _ := cast.ToUint64(a)
@@ -349,8 +272,6 @@ func compareScalarsCast(a any, b any) int {
 			float32, float64:
 			bu, _ := cast.ToUint64(b)
 			return gocmp.Compare(au, bu)
-		default:
-			return 0
 		}
 	case float32, float64:
 		af, _ := cast.ToFloat64(a)
@@ -361,8 +282,6 @@ func compareScalarsCast(a any, b any) int {
 			float32, float64:
 			bf, _ := cast.ToFloat64(b)
 			return gocmp.Compare(af, bf)
-		default:
-			return 0
 		}
 	case string, []byte:
 		as, _ := cast.ToString(a)
@@ -370,19 +289,14 @@ func compareScalarsCast(a any, b any) int {
 		case string, []byte:
 			bs, _ := cast.ToString(b)
 			return gocmp.Compare(as, bs)
-		default:
-			return 0
 		}
 	case bool:
 		switch b := b.(type) {
 		case bool:
 			return compareBool(a, b)
-		default:
-			return 0
 		}
-	default:
-		return 0
 	}
+	return 0
 }
 
 // compareScalarsConvert returns 0 if the two supplied primitives are equal
@@ -406,8 +320,9 @@ func compareScalarsConvert(a any, b any, opts Options) int {
 				return 0
 			}
 			return gocmp.Compare(ai, int64(bi))
-		default:
-			return 0
+		case bool:
+			ab := (ai != int64(0))
+			return compareBool(ab, b)
 		}
 	case uint, uint8, uint16, uint32, uint64:
 		au, _ := cast.ToUint64(a)
@@ -425,8 +340,9 @@ func compareScalarsConvert(a any, b any, opts Options) int {
 				return 0
 			}
 			return gocmp.Compare(au, uint64(bu))
-		default:
-			return 0
+		case bool:
+			ab := (au != uint64(0))
+			return compareBool(ab, b)
 		}
 	case float32, float64:
 		af, _ := cast.ToFloat64(a)
@@ -452,8 +368,6 @@ func compareScalarsConvert(a any, b any, opts Options) int {
 			}
 			as := convert.ToFloatString(af, places)
 			return gocmp.Compare(as, bs)
-		default:
-			return 0
 		}
 	case string, []byte:
 		as, _ := cast.ToString(a)
@@ -481,8 +395,6 @@ func compareScalarsConvert(a any, b any, opts Options) int {
 				return 0
 			}
 			return compareBool(ab, b)
-		default:
-			return 0
 		}
 	case bool:
 		switch b := b.(type) {
@@ -500,12 +412,9 @@ func compareScalarsConvert(a any, b any, opts Options) int {
 			uint, uint8, uint16, uint32, uint64:
 			bi, _ := cast.ToInt64(b)
 			return compareBool(a, (bi != int64(0)))
-		default:
-			return 0
 		}
-	default:
-		return 0
 	}
+	return 0
 }
 
 // equalScalars returns true if the two supplied scalars are equal
@@ -533,118 +442,80 @@ func equalScalarsNoCast(a any, b any) bool {
 		switch b := b.(type) {
 		case int:
 			return a == b
-		default:
-			return false
 		}
 	case int8:
 		switch b := b.(type) {
 		case int8:
 			return a == b
-		default:
-			return false
 		}
 	case int16:
 		switch b := b.(type) {
 		case int16:
 			return a == b
-		default:
-			return false
 		}
 	case int32:
 		switch b := b.(type) {
 		// Note that rune is a type alias for int32
 		case int32:
 			return a == b
-		default:
-			return false
 		}
 	case int64:
 		switch b := b.(type) {
 		case int64:
 			return a == b
-		default:
-			return false
 		}
 	case uint:
 		switch b := b.(type) {
 		case uint:
 			return a == b
-		default:
-			return false
 		}
 	case uint8:
 		switch b := b.(type) {
 		// Note that byte is a type alias for uint8
 		case uint8:
 			return a == b
-		default:
-			return false
 		}
 	case uint16:
 		switch b := b.(type) {
 		case uint16:
 			return a == b
-		default:
-			return false
 		}
 	case uint32:
 		switch b := b.(type) {
 		case uint32:
 			return a == b
-		default:
-			return false
 		}
 	case uint64:
 		switch b := b.(type) {
 		case uint64:
 			return a == b
-		default:
-			return false
 		}
 	// when one argument is a string and the other is a []byte, we check for
 	// equality via casting the []byte to a string.
-	case string:
+	case string, []byte:
+		as, _ := cast.ToString(a)
 		switch b := b.(type) {
-		case string:
-			return a == b
-		case []byte:
-			return a == string(b)
-		default:
-			return false
-		}
-	case []byte:
-		switch b := b.(type) {
-		case string:
-			return string(a) == b
-		case []byte:
-			return bytes.Equal(a, b)
-		default:
-			return false
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			return as == bs
 		}
 	case float32:
 		switch b := b.(type) {
 		case float32:
 			return a == b
-		default:
-			return false
 		}
 	case float64:
 		switch b := b.(type) {
 		case float64:
 			return a == b
-		default:
-			return false
 		}
 	case bool:
 		switch b := b.(type) {
 		case bool:
 			return a == b
-		default:
-			return false
 		}
-	default:
-		return false
 	}
+	return false
 }
 
 // equalScalarsCast returns true if the two supplied primitives are equal with
@@ -652,75 +523,45 @@ func equalScalarsNoCast(a any, b any) bool {
 func equalScalarsCast(a any, b any) bool {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
+		ai, _ := cast.ToInt64(a)
 		switch b := b.(type) {
-		case int, int8, int16, int32, int64:
-			ai, _ := cast.ToInt64(a)
+		case int, int8, int16, int32, int64,
+			uint, uint8, uint16, uint32, uint64:
 			bi, _ := cast.ToInt64(b)
 			return ai == bi
-		case uint, uint8, uint16, uint32, uint64:
-			ai, _ := cast.ToInt64(a)
-			bi, _ := cast.ToInt64(b)
-			return ai == bi
-		default:
-			return false
 		}
 	case uint, uint8, uint16, uint32, uint64:
+		au, _ := cast.ToUint64(a)
 		switch b := b.(type) {
-		case int, int8, int16, int32, int64:
-			av, _ := cast.ToUint64(a)
-			bv, _ := cast.ToUint64(b)
-			return av == bv
-		case uint, uint8, uint16, uint32, uint64:
-			av, _ := cast.ToUint64(a)
-			bv, _ := cast.ToUint64(b)
-			return av == bv
-		default:
-			return false
+		case int, int8, int16, int32, int64,
+			uint, uint8, uint16, uint32, uint64:
+			bu, _ := cast.ToUint64(b)
+			return au == bu
 		}
 	case float32:
 		switch b := b.(type) {
 		case float32:
 			return a == b
-		default:
-			return false
 		}
 	case float64:
 		switch b := b.(type) {
 		case float64:
 			return a == b
-		default:
-			return false
 		}
-	// when one argument is a string and the other is a []byte, we check for
-	// equality via casting the []byte to a string.
-	case string:
+	case string, []byte:
+		as, _ := cast.ToString(a)
 		switch b := b.(type) {
-		case string:
-			return a == b
-		case []byte:
-			return a == string(b)
-		default:
-			return false
-		}
-	case []byte:
-		switch b := b.(type) {
-		case string:
-			return string(a) == b
-		case []byte:
-			return bytes.Equal(a, b)
-		default:
-			return false
+		case string, []byte:
+			bs, _ := cast.ToString(b)
+			return as == bs
 		}
 	case bool:
 		switch b := b.(type) {
 		case bool:
 			return a == b
-		default:
-			return false
 		}
-	default:
-		return false
 	}
+	return false
 }
 
 // equalScalarsConvert returns true if the two supplied primitives are equal
@@ -745,8 +586,6 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 			return ai == int64(bi)
 		case bool:
 			return (ai == int64(0)) != b
-		default:
-			return false
 		}
 	case uint, uint8, uint16, uint32, uint64:
 		au, _ := cast.ToUint64(a)
@@ -766,8 +605,6 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 			return au == uint64(bu)
 		case bool:
 			return (au == uint64(0)) == b
-		default:
-			return false
 		}
 	case float32, float64:
 		af, _ := cast.ToFloat64(a)
@@ -793,8 +630,6 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 			}
 			as := convert.ToFloatString(af, places)
 			return as == bs
-		default:
-			return false
 		}
 	// when one argument is a string and the other is a []byte, we check for
 	// equality via casting the []byte to a string.
@@ -828,8 +663,6 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 				return false
 			}
 			return ab == b
-		default:
-			return false
 		}
 	case bool:
 		switch b := b.(type) {
@@ -847,10 +680,7 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 			uint, uint8, uint16, uint32, uint64:
 			bi, _ := cast.ToInt64(b)
 			return a == (bi != int64(0))
-		default:
-			return false
 		}
-	default:
-		return false
 	}
+	return false
 }

@@ -61,14 +61,16 @@ func compareSliceScalars(a any, b any, opts Options) int {
 	}
 }
 
-func compareSliceSizeDifference(lenA, lenB int) int {
-	if lenA < lenB {
-		return -1
-	} else if lenA > lenB {
-		return 1
-	} else {
-		return 0
-	}
+func compareSliceBool(a []bool, b []bool) int {
+	return slices.CompareFunc(a, b, func(elA, elB bool) int {
+		if elA == elB {
+			return 0
+		} else if elA {
+			return 1
+		} else {
+			return -1
+		}
+	})
 }
 
 func compareSliceScalarsNoCast(a any, b any) int {
@@ -77,66 +79,48 @@ func compareSliceScalarsNoCast(a any, b any) int {
 		switch b := b.(type) {
 		case []int:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []int8:
 		switch b := b.(type) {
 		case []int8:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []int16:
 		switch b := b.(type) {
 		case []int16:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []int32:
 		switch b := b.(type) {
 		// Note that rune is a type alias for int32
 		case []int32:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []int64:
 		switch b := b.(type) {
 		case []int64:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []uint:
 		switch b := b.(type) {
 		case []uint:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []uint8:
 		switch b := b.(type) {
 		// Note that byte is a type alias for uint8
 		case []uint8:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []uint16:
 		switch b := b.(type) {
 		case []uint16:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []uint32:
 		switch b := b.(type) {
 		case []uint32:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []uint64:
 		switch b := b.(type) {
@@ -145,74 +129,30 @@ func compareSliceScalarsNoCast(a any, b any) int {
 		default:
 			return 0
 		}
-	case []string:
+	case []string, [][]byte:
+		as, _ := cast.ToSliceString(a)
 		switch b := b.(type) {
-		case []string:
-			return slices.Compare(a, b)
-		// string is just an immutable []byte
-		case [][]byte:
-			bs := make([]string, len(b))
-			for x, el := range b {
-				bs[x] = string(el)
-			}
-			return slices.Compare(a, bs)
-		default:
-			return 0
-		}
-	case [][]byte:
-		switch b := b.(type) {
-		case [][]byte:
-			as := make([]string, len(a))
-			bs := make([]string, len(b))
-			for x := range len(a) {
-				as[x] = string(a[x])
-			}
-			for x := range len(b) {
-				bs[x] = string(b[x])
-			}
+		case []string, [][]byte:
+			bs, _ := cast.ToSliceString(b)
 			return slices.Compare(as, bs)
-		// string is just an immutable []byte
-		case []string:
-			as := make([]string, len(a))
-			for x := range len(a) {
-				as[x] = string(a[x])
-			}
-			return slices.Compare(as, b)
-		default:
-			return 0
 		}
 	case []float32:
 		switch b := b.(type) {
 		case []float32:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []float64:
 		switch b := b.(type) {
 		case []float64:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []bool:
 		switch b := b.(type) {
 		case []bool:
-			return slices.CompareFunc(a, b, func(elA, elB bool) int {
-				if elA == elB {
-					return 0
-				} else if elA {
-					return 1
-				} else {
-					return -1
-				}
-			})
-		default:
-			return 0
+			return compareSliceBool(a, b)
 		}
-	default:
-		return 0
 	}
+	return 0
 }
 
 func compareSliceScalarsCast(a any, b any) int {
@@ -225,8 +165,6 @@ func compareSliceScalarsCast(a any, b any) int {
 			ai, _ := cast.ToSliceInt64(a)
 			bi, _ := cast.ToSliceInt64(b)
 			return slices.Compare(ai, bi)
-		default:
-			return 0
 		}
 	case []uint, []uint8, []uint16, []uint32, []uint64:
 		switch b := b.(type) {
@@ -236,8 +174,6 @@ func compareSliceScalarsCast(a any, b any) int {
 			au, _ := cast.ToSliceUint64(a)
 			bu, _ := cast.ToSliceUint64(b)
 			return slices.Compare(au, bu)
-		default:
-			return 0
 		}
 	case []string, [][]byte:
 		as, _ := cast.ToSliceString(a)
@@ -245,41 +181,24 @@ func compareSliceScalarsCast(a any, b any) int {
 		case []string, [][]byte:
 			bs, _ := cast.ToSliceString(b)
 			return slices.Compare(as, bs)
-		default:
-			return 0
 		}
 	case []float32:
 		switch b := b.(type) {
 		case []float32:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []float64:
 		switch b := b.(type) {
 		case []float64:
 			return slices.Compare(a, b)
-		default:
-			return 0
 		}
 	case []bool:
 		switch b := b.(type) {
 		case []bool:
-			return slices.CompareFunc(a, b, func(elA, elB bool) int {
-				if elA == elB {
-					return 0
-				} else if elA {
-					return 1
-				} else {
-					return -1
-				}
-			})
-		default:
-			return 0
+			return compareSliceBool(a, b)
 		}
-	default:
-		return 0
 	}
+	return 0
 }
 
 func compareSliceScalarsConvert(a any, b any) int {
@@ -305,17 +224,7 @@ func compareSliceScalarsConvert(a any, b any) int {
 			for x, el := range ai {
 				ab[x] = el != int64(0)
 			}
-			return slices.CompareFunc(ab, b, func(elA, elB bool) int {
-				if elA == elB {
-					return 0
-				} else if elA {
-					return 1
-				} else {
-					return -1
-				}
-			})
-		default:
-			return 0
+			return compareSliceBool(ab, b)
 		}
 	case []uint, []uint8, []uint16, []uint32, []uint64:
 		// Never an error for Integer types.
@@ -338,17 +247,7 @@ func compareSliceScalarsConvert(a any, b any) int {
 			for x, el := range au {
 				ab[x] = el != uint64(0)
 			}
-			return slices.CompareFunc(ab, b, func(elA, elB bool) int {
-				if elA == elB {
-					return 0
-				} else if elA {
-					return 1
-				} else {
-					return -1
-				}
-			})
-		default:
-			return 0
+			return compareSliceBool(ab, b)
 		}
 	case []string, [][]byte:
 		as, _ := cast.ToSliceString(a)
@@ -393,17 +292,7 @@ func compareSliceScalarsConvert(a any, b any) int {
 				}
 				ab[x] = sb
 			}
-			return slices.CompareFunc(ab, b, func(elA, elB bool) int {
-				if elA == elB {
-					return 0
-				} else if elA {
-					return 1
-				} else {
-					return -1
-				}
-			})
-		default:
-			return 0
+			return compareSliceBool(ab, b)
 		}
 	case []float32, []float64:
 		af, _ := cast.ToSliceFloat64(a)
@@ -429,8 +318,6 @@ func compareSliceScalarsConvert(a any, b any) int {
 				as[x] = convert.ToFloatString(el, places)
 			}
 			return slices.Compare(as, bs)
-		default:
-			return 0
 		}
 	case []bool:
 		switch b := b.(type) {
@@ -459,15 +346,7 @@ func compareSliceScalarsConvert(a any, b any) int {
 				}
 				bb[x] = sb
 			}
-			return slices.CompareFunc(a, bb, func(elA, elB bool) int {
-				if elA == elB {
-					return 0
-				} else if elA {
-					return 1
-				} else {
-					return -1
-				}
-			})
+			return compareSliceBool(a, bb)
 		case []int, []int8, []int16, []int32, []int64,
 			[]uint, []uint8, []uint16, []uint32, []uint64:
 			bi, _ := cast.ToSliceInt64(b)
@@ -480,21 +359,10 @@ func compareSliceScalarsConvert(a any, b any) int {
 			for x, el := range bi {
 				bb[x] = el != int64(0)
 			}
-			return slices.CompareFunc(a, bb, func(elA, elB bool) int {
-				if elA == elB {
-					return 0
-				} else if elA {
-					return 1
-				} else {
-					return -1
-				}
-			})
-		default:
-			return 0
+			return compareSliceBool(a, bb)
 		}
-	default:
-		return 0
 	}
+	return 0
 }
 
 // equalSlices returns true if the two supplied slices are equal per the
@@ -545,8 +413,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []int8:
 		switch b := b.(type) {
@@ -557,8 +423,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []int16:
 		switch b := b.(type) {
@@ -569,8 +433,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []int32:
 		switch b := b.(type) {
@@ -582,8 +444,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []int64:
 		switch b := b.(type) {
@@ -594,8 +454,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []uint:
 		switch b := b.(type) {
@@ -606,8 +464,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []uint8:
 		switch b := b.(type) {
@@ -619,8 +475,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []uint16:
 		switch b := b.(type) {
@@ -631,8 +485,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []uint32:
 		switch b := b.(type) {
@@ -643,8 +495,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []uint64:
 		switch b := b.(type) {
@@ -655,62 +505,18 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
-	case []string:
+	case []string, [][]byte:
+		as, _ := cast.ToSliceString(a)
 		switch b := b.(type) {
-		case []string:
-			if len(a) != len(b) {
+		case []string, [][]byte:
+			bs, _ := cast.ToSliceString(b)
+			if len(as) != len(bs) {
 				return false
-			}
-			slices.Sort(a)
-			slices.Sort(b)
-			return slices.Equal(a, b)
-		// string is just an immutable []byte
-		case [][]byte:
-			if len(a) != len(b) {
-				return false
-			}
-			bs := make([]string, len(b))
-			for x, el := range b {
-				bs[x] = string(el)
-			}
-			slices.Sort(a)
-			slices.Sort(bs)
-			return slices.Equal(a, bs)
-		default:
-			return false
-		}
-	case [][]byte:
-		switch b := b.(type) {
-		case [][]byte:
-			if len(a) != len(b) {
-				return false
-			}
-			as := make([]string, len(a))
-			bs := make([]string, len(b))
-			for x := range len(a) {
-				as[x] = string(a[x])
-				bs[x] = string(b[x])
 			}
 			slices.Sort(as)
 			slices.Sort(bs)
 			return slices.Equal(as, bs)
-		// string is just an immutable []byte
-		case []string:
-			if len(a) != len(b) {
-				return false
-			}
-			as := make([]string, len(a))
-			for x, el := range a {
-				as[x] = string(el)
-			}
-			slices.Sort(as)
-			slices.Sort(b)
-			return slices.Equal(as, b)
-		default:
-			return false
 		}
 	case []float32:
 		switch b := b.(type) {
@@ -721,8 +527,6 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []float64:
 		switch b := b.(type) {
@@ -733,19 +537,14 @@ func equalSliceScalarsNoCast(a any, b any) bool {
 			slices.Sort(a)
 			slices.Sort(b)
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
 	case []bool:
 		switch b := b.(type) {
 		case []bool:
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
-	default:
-		return false
 	}
+	return false
 }
 
 func equalSliceScalarsCast(a any, b any) bool {
@@ -763,8 +562,6 @@ func equalSliceScalarsCast(a any, b any) bool {
 			slices.Sort(ai)
 			slices.Sort(bi)
 			return slices.Equal(ai, bi)
-		default:
-			return false
 		}
 	case []uint, []uint8, []uint16, []uint32, []uint64:
 		switch b := b.(type) {
@@ -779,8 +576,6 @@ func equalSliceScalarsCast(a any, b any) bool {
 			slices.Sort(au)
 			slices.Sort(bu)
 			return slices.Equal(au, bu)
-		default:
-			return false
 		}
 	case []string, [][]byte:
 		as, _ := cast.ToSliceString(a)
@@ -793,8 +588,6 @@ func equalSliceScalarsCast(a any, b any) bool {
 			slices.Sort(as)
 			slices.Sort(bs)
 			return slices.Equal(as, bs)
-		default:
-			return false
 		}
 	case []float32, []float64:
 		af, _ := cast.ToSliceFloat64(a)
@@ -807,19 +600,14 @@ func equalSliceScalarsCast(a any, b any) bool {
 			slices.Sort(af)
 			slices.Sort(bf)
 			return slices.Equal(af, bf)
-		default:
-			return false
 		}
 	case []bool:
 		switch b := b.(type) {
 		case []bool:
 			return slices.Equal(a, b)
-		default:
-			return false
 		}
-	default:
-		return false
 	}
+	return false
 }
 
 func equalSliceScalarsConvert(a any, b any) bool {
@@ -859,8 +647,6 @@ func equalSliceScalarsConvert(a any, b any) bool {
 				ab[x] = el != int64(0)
 			}
 			return slices.Equal(ab, b)
-		default:
-			return false
 		}
 	case []uint, []uint8, []uint16, []uint32, []uint64:
 		// Never an error for Integer types.
@@ -898,8 +684,6 @@ func equalSliceScalarsConvert(a any, b any) bool {
 				ab[x] = el != uint64(0)
 			}
 			return slices.Equal(ab, b)
-		default:
-			return false
 		}
 	case []string, [][]byte:
 		as, _ := cast.ToSliceString(a)
@@ -935,8 +719,6 @@ func equalSliceScalarsConvert(a any, b any) bool {
 				ab[x] = sb
 			}
 			return slices.Equal(ab, b)
-		default:
-			return false
 		}
 	case []float32, []float64:
 		af, _ := cast.ToSliceFloat64(a)
@@ -949,8 +731,6 @@ func equalSliceScalarsConvert(a any, b any) bool {
 			slices.Sort(af)
 			slices.Sort(bf)
 			return slices.Equal(af, bf)
-		default:
-			return false
 		}
 	case []bool:
 		switch b := b.(type) {
@@ -981,10 +761,7 @@ func equalSliceScalarsConvert(a any, b any) bool {
 				bb[x] = sb
 			}
 			return slices.Equal(a, bb)
-		default:
-			return false
 		}
-	default:
-		return false
 	}
+	return false
 }

@@ -699,13 +699,24 @@ func TestCompare_Scalar_Convert(t *testing.T) {
 	// string or integer, Compare uses bool-sort logic.
 	i0 := int(0)
 	i1 := int(1)
-	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
-	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
+	u0 := uint(0)
+	u1 := uint(1)
 
 	assert.Equal(-1, cmp.Compare(false, i1))
+	assert.Equal(1, cmp.Compare(i1, false))
 	assert.Equal(0, cmp.Compare(false, i0))
+	assert.Equal(0, cmp.Compare(i0, false))
 	assert.Equal(1, cmp.Compare(true, i0))
+	assert.Equal(-1, cmp.Compare(i0, true))
 
+	assert.Equal(-1, cmp.Compare(false, u1))
+	assert.Equal(1, cmp.Compare(u1, false))
+	assert.Equal(0, cmp.Compare(false, u0))
+	assert.Equal(0, cmp.Compare(u0, false))
+	assert.Equal(1, cmp.Compare(true, u0))
+	assert.Equal(-1, cmp.Compare(u0, true))
+
+	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
 	for _, sTruthy := range sTruthyVals {
 		assert.Equal(0, cmp.Compare(true, sTruthy))
 		assert.Equal(-1, cmp.Compare(false, sTruthy))
@@ -714,11 +725,124 @@ func TestCompare_Scalar_Convert(t *testing.T) {
 		assert.Equal(1, cmp.Compare(sTruthy, false))
 	}
 
+	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
 	for _, sFalsy := range sFalsyVals {
 		assert.Equal(0, cmp.Compare(false, sFalsy))
 		assert.Equal(1, cmp.Compare(true, sFalsy))
 		// Compare is transitive, so if we reverse the arguments we should
 		// get 1 instead of -1.
 		assert.Equal(-1, cmp.Compare(sFalsy, true))
+	}
+}
+
+func TestEqual_Scalar_Convert(t *testing.T) {
+	assert := assert.New(t)
+
+	// Integers, floats and numeric strings are converted to a comparable type.
+	i42 := int(42)
+	i43 := int(43)
+	u42 := uint(42)
+	u43 := uint(43)
+	s42 := "42"
+	s43 := "43"
+	ba42 := []byte("42")
+	ba43 := []byte("43")
+	f3242 := float32(42)
+	f3243 := float32(43)
+	f6442 := float64(42)
+	f6443 := float64(43)
+
+	pairs := [][2]any{
+		{i42, i43},
+		{i42, u43},
+		{i42, s43},
+		{i42, ba43},
+		{i42, f3243},
+		{i42, f6443},
+
+		{u42, i43},
+		{u42, u43},
+		{u42, s43},
+		{u42, ba43},
+		{u42, f3243},
+		{u42, f6443},
+
+		{s42, i43},
+		{s42, u43},
+		{s42, s43},
+		{s42, ba43},
+		{s42, f3243},
+		{s42, f6443},
+
+		{ba42, i43},
+		{ba42, u43},
+		{ba42, s43},
+		{ba42, ba43},
+		{ba42, f3243},
+		{ba42, f6443},
+
+		{f3242, i43},
+		{f3242, u43},
+		{f3242, s43},
+		{f3242, ba43},
+		{f3242, f3243},
+		{f3242, f6443},
+
+		{f6442, i43},
+		{f6442, u43},
+		{f6442, s43},
+		{f6442, ba43},
+		{f6442, f3243},
+		{f6442, f6443},
+	}
+	for _, pair := range pairs {
+		a := pair[0]
+		b := pair[1]
+		assert.False(
+			cmp.Equal(a, b),
+			fmt.Sprintf(
+				"expected Equal %v (%T) and "+
+					"%v (%T) to return false",
+				a, a, b, b,
+			),
+		)
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same result.
+		assert.False(
+			cmp.Equal(b, a),
+			fmt.Sprintf(
+				"expected Equal %v (%T) and "+
+					"%v (%T) to return false",
+				b, b, a, a,
+			),
+		)
+	}
+
+	// When one of the things being compared is a bool and the other thing is a
+	// string or integer, Equal uses bool-comparison logic.
+	i0 := int(0)
+	i1 := int(1)
+	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
+	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
+
+	assert.True(cmp.Equal(false, i0))
+	assert.False(cmp.Equal(true, i0))
+	assert.True(cmp.Equal(true, i1))
+	assert.False(cmp.Equal(false, i1))
+
+	for _, sTruthy := range sTruthyVals {
+		assert.True(cmp.Equal(true, sTruthy))
+		assert.False(cmp.Equal(false, sTruthy))
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same value
+		assert.False(cmp.Equal(sTruthy, false))
+	}
+
+	for _, sFalsy := range sFalsyVals {
+		assert.True(cmp.Equal(false, sFalsy))
+		assert.False(cmp.Equal(true, sFalsy))
+		// Equal is transitive, so if we reverse the arguments we should
+		// get the same value
+		assert.False(cmp.Equal(sFalsy, true))
 	}
 }
