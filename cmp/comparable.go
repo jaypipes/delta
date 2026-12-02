@@ -1,8 +1,6 @@
 package cmp
 
 import (
-	"reflect"
-
 	"github.com/jaypipes/delta/types"
 )
 
@@ -89,14 +87,4 @@ func comparableAny(a any, b any, opts Options) bool {
 
 	// If we get here, both a and b must be Record types.
 	return comparableRecords(ar, br, opts)
-}
-
-// TypeComparable returns true if the type of the supplied subject is a
-// comparable thing -- i.e. it is not a channel, func, etc.
-func TypeComparable(subject any) bool {
-	if subject == nil {
-		return true
-	}
-	k := reflect.TypeOf(subject).Kind()
-	return !(k == reflect.Chan || k == reflect.Func)
 }

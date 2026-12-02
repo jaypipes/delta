@@ -31,6 +31,8 @@ func TestComparable_Invariants(t *testing.T) {
 		// Bool primitives can never be compared to float primitives.
 		{true, float32(1)},
 		{false, float64(1)},
+		// maps with keys that are not comparable types are not comparable
+		{map[bool]string{true: "foo"}, map[float32]string{1.0: "foo"}},
 	}
 	t.Run("not comparable", func(t *testing.T) {
 		assert := assert.New(t)

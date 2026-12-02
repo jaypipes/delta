@@ -65,7 +65,7 @@ func MapKeyType(subject any) reflect.Type {
 	if !IsMap(subject) {
 		return nil
 	}
-	return reflect.TypeOf(reflect.TypeOf(subject).Key())
+	return reflect.TypeOf(subject).Key()
 }
 
 // MapValueType returns the [reflect.Type] of the supplied map's values.
@@ -73,5 +73,5 @@ func MapValueType(subject any) reflect.Type {
 	if !IsMap(subject) {
 		return nil
 	}
-	return reflect.TypeOf(reflect.TypeOf(subject).Elem())
+	return reflect.TypeOf(subject).Elem()
 }

@@ -34,6 +34,8 @@ func TestEqual_Invariants(t *testing.T) {
 		{false, float64(1)},
 		// You cannot compare a slice to a record
 		{[]string{"1"}, struct{ a int }{1}},
+		// maps with keys that are not comparable types are not comparable
+		{map[bool]string{true: "foo"}, map[float32]string{1.0: "foo"}},
 	}
 	t.Run("not comparable", func(t *testing.T) {
 		assert := assert.New(t)
