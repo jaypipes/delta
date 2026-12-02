@@ -1,0 +1,311 @@
+package cmp_test
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/jaypipes/delta/cmp"
+	testtypes "github.com/jaypipes/delta/internal/testing/types"
+	"github.com/stretchr/testify/assert"
+)
+
+func TestComparable_Slice_Scalar_Integer(t *testing.T) {
+	type tc struct {
+		a    any
+		b    any
+		opts cmp.OptionList
+		exp  bool
+	}
+	cases := []tc{}
+	for _, pair := range testtypes.UniquePairsSlicePrimitiveIntegerZeroValues {
+		// Slice of integer primitives are comparable to all slice of integer
+		// size and sign when no options provided.
+		cases = append(
+			cases,
+			tc{
+				a: pair[0], b: pair[1],
+				exp: true,
+			},
+		)
+		// Or when no convert option is provided.
+		cases = append(
+			cases,
+			tc{
+				a: pair[0], b: pair[1],
+				opts: []cmp.Option{cmp.NoConvert},
+				exp:  true,
+			},
+		)
+		// But not when no cast option is provided.
+		cases = append(
+			cases,
+			tc{
+				a: pair[0], b: pair[1],
+				opts: []cmp.Option{cmp.NoCast},
+				exp:  false,
+			},
+		)
+	}
+
+	// Slice of string primitives can be compared to slice of integer
+	// primitives as long as the no cast or no convert options are passed.
+	cases = append(
+		cases,
+		tc{
+			a: []string{"1"}, b: []int{1},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []string{"1"}, b: []int{1},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []string{"1"}, b: []int{1},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: [][]byte{[]byte("1")}, b: []int{1},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: [][]byte{[]byte("1")}, b: []int{1},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: [][]byte{[]byte("1")}, b: []int{1},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+
+	// Slice of float primitives can be compared to slice of integer primitives
+	// as long as the no cast option is not passed.
+	cases = append(
+		cases,
+		tc{
+			a: []float32{float32(1)}, b: []int{1},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []float32{float32(1)}, b: []int{1},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []float32{float32(1)}, b: []int{1},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []float64{float64(1)}, b: []int{1},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []float64{float64(1)}, b: []int{1},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []float64{float64(1)}, b: []int{1},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
+
+	// Slice of bool primitives can be compared to slice of integer primitives
+	// as long as neither the no cast or no convert options are provided.
+	cases = append(
+		cases,
+		tc{
+			a: []bool{false}, b: []int{1},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []bool{false}, b: []int{1},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: []bool{false}, b: []int{1},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+
+	assert := assert.New(t)
+	for _, c := range cases {
+		got := cmp.Comparable(c.a, c.b, c.opts...)
+		assert.Equal(
+			c.exp, got,
+			fmt.Sprintf(
+				"expected %t for %v (%T) and %v (%T) "+
+					"comparable using options %s",
+				c.exp, c.a, c.a, c.b, c.b, c.opts.String(),
+			),
+		)
+		// Comparable is transitive, so reverse the argument order and verify
+		// same result.
+		got = cmp.Comparable(c.b, c.a, c.opts...)
+		assert.Equal(
+			c.exp, got,
+			fmt.Sprintf(
+				"expected %t for %v (%T) and %v (%T) "+
+					"comparable using options %s",
+				c.exp, c.b, c.b, c.a, c.a, c.opts.String(),
+			),
+		)
+	}
+}
+
+func TestCompare_Slice_Scalar_Convert(t *testing.T) {
+	assert := assert.New(t)
+
+	// Slices of integers, floats and numeric strings are converted to slices
+	// of a comparable type.
+	i42 := []int{42}
+	i43 := []int{43}
+	u42 := []uint{42}
+	u43 := []uint{43}
+	s42 := []string{"42"}
+	s43 := []string{"43"}
+	ba42 := [][]byte{[]byte("42")}
+	ba43 := [][]byte{[]byte("43")}
+	f3242 := []float32{42}
+	f3243 := []float32{43}
+	f6442 := []float64{42}
+	f6443 := []float64{43}
+
+	pairs := [][2]any{
+		{i42, i43},
+		{i42, u43},
+		{i42, s43},
+		{i42, ba43},
+		{i42, f3243},
+		{i42, f6443},
+
+		{u42, i43},
+		{u42, u43},
+		{u42, s43},
+		{u42, ba43},
+		{u42, f3243},
+		{u42, f6443},
+
+		{s42, i43},
+		{s42, u43},
+		{s42, s43},
+		{s42, ba43},
+		{s42, f3243},
+		{s42, f6443},
+
+		{ba42, i43},
+		{ba42, u43},
+		{ba42, s43},
+		{ba42, ba43},
+		{ba42, f3243},
+		{ba42, f6443},
+
+		{f3242, i43},
+		{f3242, u43},
+		{f3242, s43},
+		{f3242, ba43},
+		{f3242, f3243},
+		{f3242, f6443},
+
+		{f6442, i43},
+		{f6442, u43},
+		{f6442, s43},
+		{f6442, ba43},
+		{f6442, f3243},
+		{f6442, f6443},
+	}
+	for _, pair := range pairs {
+		a := pair[0]
+		b := pair[1]
+		assert.Equal(
+			-1,
+			cmp.Compare(a, b),
+			fmt.Sprintf(
+				"expected Compare %v (%T) and "+
+					"%v (%T) to return -1",
+				a, a, b, b,
+			),
+		)
+		// Compare is transitive, so if we reverse the arguments we should
+		// get 1 instead of -1.
+		assert.Equal(
+			1,
+			cmp.Compare(b, a),
+			fmt.Sprintf(
+				"expected Compare %v (%T) and "+
+					"%v (%T) to return 1",
+				b, b, a, a,
+			),
+		)
+	}
+
+	// When one of the things being compared is a slice of bool and the other
+	// thing is a slice of string or integer, Compare uses bool-sort logic.
+	i0 := []int{0}
+	i1 := []int{1}
+	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
+	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
+
+	assert.Equal(-1, cmp.Compare([]bool{false}, i1))
+	assert.Equal(0, cmp.Compare([]bool{false}, i0))
+	assert.Equal(1, cmp.Compare([]bool{true}, i0))
+
+	for _, sTruthy := range sTruthyVals {
+		assert.Equal(0, cmp.Compare([]bool{true}, []string{sTruthy}))
+		assert.Equal(-1, cmp.Compare([]bool{false}, []string{sTruthy}))
+		// Compare is transitive, so if we reverse the arguments we should
+		// get 1 instead of -1.
+		assert.Equal(1, cmp.Compare([]string{sTruthy}, []bool{false}))
+	}
+
+	for _, sFalsy := range sFalsyVals {
+		assert.Equal(0, cmp.Compare([]bool{false}, []string{sFalsy}))
+		assert.Equal(1, cmp.Compare([]bool{true}, []string{sFalsy}))
+		// Compare is transitive, so if we reverse the arguments we should
+		// get 1 instead of -1.
+		assert.Equal(-1, cmp.Compare([]string{sFalsy}, []bool{true}))
+	}
+}

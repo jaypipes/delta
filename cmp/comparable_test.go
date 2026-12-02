@@ -289,25 +289,38 @@ func TestComparable_TypeDefinitions(t *testing.T) {
 
 	// Two type definitions are resolved
 	assert.True(cmp.Comparable(itd, uitd))
+	// If we can't resolve the type definitions, we cannot compare...
+	assert.False(cmp.Comparable(itd, uitd, cmp.NoResolveTypeDef))
 	// resolving type definitions don't change the logic of no cast, which
 	// cares about size and sign of the integer.
 	assert.False(cmp.Comparable(itd, uitd, cmp.NoCast))
-	// If we can't resolve the type definitions, we cannot compare...
-	assert.False(cmp.Comparable(itd, uitd, cmp.NoResolveTypeDef))
+	assert.True(cmp.Comparable(itd, uitd, cmp.NoConvert))
 
-	// Byte arrays are special since they are both scalars and slices.
+	// Byte arrays are special since they comparable to both scalars and
+	// slices of scalars.
 	batd := testtypes.MyByteArrayType("foo")
 	ba := []byte("foo")
 	std := testtypes.MyStringType("foo")
 	s := "foo"
+	si := []int64{101, 111, 111}
+	sitd := testtypes.MySliceIntType{101, 111, 111}
 
 	assert.True(cmp.Comparable(batd, ba))
-	// And they are compared as strings even when using no cast.
-	assert.True(cmp.Comparable(batd, s, cmp.NoCast))
-	assert.True(cmp.Comparable(batd, std, cmp.NoCast))
+	assert.True(cmp.Comparable(batd, std))
+	assert.True(cmp.Comparable(batd, s))
 	// If we can't resolve the type definitions, we canot compare...
 	assert.False(cmp.Comparable(batd, s, cmp.NoResolveTypeDef))
 	assert.False(cmp.Comparable(batd, std, cmp.NoResolveTypeDef))
+	// And they are compared as strings even when using no cast.
+	assert.True(cmp.Comparable(batd, s, cmp.NoCast))
+	assert.True(cmp.Comparable(batd, std, cmp.NoCast))
+	// type definitions over byte arrays are comparable to slices of integer
+	// primitives
+	assert.True(cmp.Comparable(batd, si))
+	assert.True(cmp.Comparable(batd, sitd))
+	// but only if type definitions are resolved.
+	assert.False(cmp.Comparable(batd, si, cmp.NoResolveTypeDef))
+	assert.False(cmp.Comparable(batd, sitd, cmp.NoResolveTypeDef))
 }
 
 // By default, [Comparable] resolves any type definitions to the underlying
@@ -578,65 +591,6 @@ func TestComparable_NoResolveTypeDef(t *testing.T) {
 			)
 		}
 	})
-}
-
-// Calling Comparable with the [cmp.NoResolveTypeDef] option causes the two
-// subject types to be evaluated for comparability using conversion rules
-// however the subjects will NOT have had any type definitions resolved to
-// their underlying primitive types.
-func ExampleComparable_no_resolve_type_def() {
-	var nilIface any
-	var notNilIface any = int(0)
-
-	type structType struct {
-		A int
-	}
-
-	type myIntType int32
-
-	comps := [][2]any{
-		{nil, 1},
-		{nilIface, nil},
-		{notNilIface, nil},
-		{structType{A: 42}, structType{A: 0}},
-		{func() {}, 1},
-		{0, int8(0)},
-		{int(0), uint(0)},
-		{"1", []byte("1")},
-		{myIntType(0), int(0)},
-		{[]string{"a", "b"}, [][]byte{[]byte("a"), []byte("b")}},
-		{map[string]string{"a": "b"}, 1},
-		{[]byte("1"), string("1")},
-		{string("1"), 1},
-		{string("1"), uint(1)},
-		{"0", myIntType(0)},
-	}
-	for _, pair := range comps {
-		a := pair[0]
-		b := pair[1]
-		fmt.Printf(
-			"Is %T comparable to %T? %t\n",
-			a, b,
-			cmp.Comparable(a, b, cmp.NoResolveTypeDef),
-		)
-	}
-
-	// Output:
-	// Is <nil> comparable to int? true
-	// Is <nil> comparable to <nil>? true
-	// Is int comparable to <nil>? true
-	// Is cmp_test.structType comparable to cmp_test.structType? false
-	// Is func() comparable to int? false
-	// Is int comparable to int8? true
-	// Is int comparable to uint? true
-	// Is string comparable to []uint8? true
-	// Is cmp_test.myIntType comparable to int? false
-	// Is []string comparable to [][]uint8? true
-	// Is map[string]string comparable to int? false
-	// Is []uint8 comparable to string? true
-	// Is string comparable to int? true
-	// Is string comparable to uint? true
-	// Is string comparable to cmp_test.myIntType? false
 }
 
 func TestComparable_NoCast(t *testing.T) {

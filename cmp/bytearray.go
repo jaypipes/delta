@@ -14,8 +14,13 @@ func comparableToByteArray(subject any, opts Options) bool {
 	if types.IsPrimitiveString(subject) || types.IsPrimitiveByteArray(subject) {
 		return true
 	}
-	if opts.NoCast || opts.NoConvert {
+	if opts.NoCast {
 		return false
 	}
-	return types.IsPrimitive(subject) || types.IsSlicePrimitive(subject)
+	if types.IsPrimitive(subject) {
+		return !opts.NoConvert
+	}
+	// As long as NoCast isn't provided, we can compare []uint8 to a slice of
+	// any primitive integer.
+	return types.IsSliceInteger(subject)
 }

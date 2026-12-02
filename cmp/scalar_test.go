@@ -9,117 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestComparable_Scalar_TypeDefinitions(t *testing.T) {
-	assert := assert.New(t)
-
-	itd := testtypes.MyIntType(42)
-	i := int(42)
-
-	uitd := testtypes.MyUintType(42)
-	ui := uint(42)
-
-	assert.True(cmp.Comparable(itd, i))
-	assert.True(cmp.Comparable(itd, i, cmp.NoCast))
-	assert.True(cmp.Comparable(itd, i, cmp.NoConvert))
-	assert.False(cmp.Comparable(itd, i, cmp.NoResolveTypeDef))
-
-	assert.True(cmp.Comparable(uitd, ui))
-	assert.True(cmp.Comparable(uitd, ui, cmp.NoCast))
-	assert.True(cmp.Comparable(uitd, ui, cmp.NoConvert))
-	assert.False(cmp.Comparable(uitd, ui, cmp.NoResolveTypeDef))
-
-	// Two type definitions are resolved
-	assert.True(cmp.Comparable(itd, uitd))
-	// If we can't resolve the type definitions, we cannot compare...
-	assert.False(cmp.Comparable(itd, uitd, cmp.NoResolveTypeDef))
-	// resolving type definitions don't change the logic of no cast, which
-	// cares about size and sign of the integer.
-	assert.False(cmp.Comparable(itd, uitd, cmp.NoCast))
-	assert.True(cmp.Comparable(itd, uitd, cmp.NoConvert))
-
-	// Byte arrays are special since they comparable to both scalars and
-	// slices of scalars.
-	batd := testtypes.MyByteArrayType("foo")
-	ba := []byte("foo")
-	std := testtypes.MyStringType("foo")
-	s := "foo"
-	si := []int64{101, 111, 111}
-	sitd := testtypes.MySliceIntType{101, 111, 111}
-
-	assert.True(cmp.Comparable(batd, ba))
-	assert.True(cmp.Comparable(batd, std))
-	assert.True(cmp.Comparable(batd, s))
-	// If we can't resolve the type definitions, we canot compare...
-	assert.False(cmp.Comparable(batd, s, cmp.NoResolveTypeDef))
-	assert.False(cmp.Comparable(batd, std, cmp.NoResolveTypeDef))
-	// And they are compared as strings even when using no cast.
-	assert.True(cmp.Comparable(batd, s, cmp.NoCast))
-	assert.True(cmp.Comparable(batd, std, cmp.NoCast))
-	// type definitions over byte arrays are comparable to slices of integer
-	// primitives
-	assert.True(cmp.Comparable(batd, si))
-	assert.True(cmp.Comparable(batd, sitd))
-	// but only if type definitions are resolved.
-	assert.False(cmp.Comparable(batd, si, cmp.NoResolveTypeDef))
-	assert.False(cmp.Comparable(batd, sitd, cmp.NoResolveTypeDef))
-}
-
-// By default, Comparable resolves any type definitions to the underlying primitive
-// types and compares the underlying types. Passing [cmp.NoResolveTypeDef]
-// disables this functionality and means that [Comparable] will return false when
-// comparing a variable with a primitive type to a variable of a the same
-// underlying primitive type even if the underlying values are the same.
-func ExampleComparable_scalar_type_definitions() {
-	type myIntType int
-	type myUintType uint
-
-	itd := myIntType(42)
-	i := int(42)
-
-	uitd := myUintType(42)
-
-	// type definitions over primitives are resolved to their underlying
-	// primitive before comparison.
-	fmt.Printf(
-		"Is %v (%T) comparable to %v (%T) when passing no options? %t\n",
-		itd, itd, i, i,
-		cmp.Comparable(itd, i),
-	)
-
-	// But the same things are not comparable when passing the
-	// [cmp.NoResolveTypeDef] option.
-	fmt.Printf(
-		"Is %v (%T) comparable to %v (%T) when passing cmp.NoResolveTypeDef? %t\n",
-		itd, itd, i, i,
-		cmp.Comparable(itd, i, cmp.NoResolveTypeDef),
-	)
-
-	// Resolving type definitions happens BEFORE any casting or conversion of
-	// the subjects, so passing [cmp.NoCast] when resolving type definitions
-	// results in the same comparison logic just on the underlying primitive.
-	fmt.Printf(
-		"Is %v (%T) comparable to %v (%T) when passing cmp.NoCast? %t\n",
-		itd, itd, uitd, uitd,
-		cmp.Comparable(itd, uitd, cmp.NoCast),
-	)
-
-	// Resolving type definitions happens before any casting or conversion of
-	// the subjects, so passing [cmp.NoConvert] when resolving type definitions
-	// results in the same comparison logic just on the underlying
-	// primitive.
-	fmt.Printf(
-		"Is %v (%T) comparable to %v (%T) when passing cmp.NoConvert? %t\n",
-		itd, itd, uitd, uitd,
-		cmp.Comparable(itd, uitd, cmp.NoConvert),
-	)
-
-	// Output:
-	// Is 42 (cmp_test.myIntType) comparable to 42 (int) when passing no options? true
-	// Is 42 (cmp_test.myIntType) comparable to 42 (int) when passing cmp.NoResolveTypeDef? false
-	// Is 42 (cmp_test.myIntType) comparable to 42 (cmp_test.myUintType) when passing cmp.NoCast? false
-	// Is 42 (cmp_test.myIntType) comparable to 42 (cmp_test.myUintType) when passing cmp.NoConvert? true
-}
-
 func TestComparable_Scalar_Integer(t *testing.T) {
 	type tc struct {
 		a    any
@@ -718,5 +607,118 @@ func TestComparable_Scalar_String(t *testing.T) {
 				c.exp, c.b, c.b, c.a, c.a, c.opts.String(),
 			),
 		)
+	}
+}
+
+func TestCompare_Scalar_Convert(t *testing.T) {
+	assert := assert.New(t)
+
+	// Integers, floats and numeric strings are converted to a comparable type.
+	i42 := int(42)
+	i43 := int(43)
+	u42 := uint(42)
+	u43 := uint(43)
+	s42 := "42"
+	s43 := "43"
+	ba42 := []byte("42")
+	ba43 := []byte("43")
+	f3242 := float32(42)
+	f3243 := float32(43)
+	f6442 := float64(42)
+	f6443 := float64(43)
+
+	pairs := [][2]any{
+		{i42, i43},
+		{i42, u43},
+		{i42, s43},
+		{i42, ba43},
+		{i42, f3243},
+		{i42, f6443},
+
+		{u42, i43},
+		{u42, u43},
+		{u42, s43},
+		{u42, ba43},
+		{u42, f3243},
+		{u42, f6443},
+
+		{s42, i43},
+		{s42, u43},
+		{s42, s43},
+		{s42, ba43},
+		{s42, f3243},
+		{s42, f6443},
+
+		{ba42, i43},
+		{ba42, u43},
+		{ba42, s43},
+		{ba42, ba43},
+		{ba42, f3243},
+		{ba42, f6443},
+
+		{f3242, i43},
+		{f3242, u43},
+		{f3242, s43},
+		{f3242, ba43},
+		{f3242, f3243},
+		{f3242, f6443},
+
+		{f6442, i43},
+		{f6442, u43},
+		{f6442, s43},
+		{f6442, ba43},
+		{f6442, f3243},
+		{f6442, f6443},
+	}
+	for _, pair := range pairs {
+		a := pair[0]
+		b := pair[1]
+		assert.Equal(
+			-1,
+			cmp.Compare(a, b),
+			fmt.Sprintf(
+				"expected Compare %v (%T) and "+
+					"%v (%T) to return -1",
+				a, a, b, b,
+			),
+		)
+		// Compare is transitive, so if we reverse the arguments we should
+		// get 1 instead of -1.
+		assert.Equal(
+			1,
+			cmp.Compare(b, a),
+			fmt.Sprintf(
+				"expected Compare %v (%T) and "+
+					"%v (%T) to return 1",
+				b, b, a, a,
+			),
+		)
+	}
+
+	// When one of the things being compared is a bool and the other thing is a
+	// string or integer, Compare uses bool-sort logic.
+	i0 := int(0)
+	i1 := int(1)
+	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
+	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
+
+	assert.Equal(-1, cmp.Compare(false, i1))
+	assert.Equal(0, cmp.Compare(false, i0))
+	assert.Equal(1, cmp.Compare(true, i0))
+
+	for _, sTruthy := range sTruthyVals {
+		assert.Equal(0, cmp.Compare(true, sTruthy))
+		assert.Equal(-1, cmp.Compare(false, sTruthy))
+		// Compare is transitive, so if we reverse the arguments we should
+		// get 1 instead of -1.
+		assert.Equal(1, cmp.Compare(sTruthy, false))
+	}
+
+	for _, sFalsy := range sFalsyVals {
+		assert.Equal(0, cmp.Compare(false, sFalsy))
+		assert.Equal(1, cmp.Compare(true, sFalsy))
+		// Compare is transitive, so if we reverse the arguments we should
+		// get 1 instead of -1.
+		assert.Equal(-1, cmp.Compare(sFalsy, true))
 	}
 }

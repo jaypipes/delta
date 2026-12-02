@@ -17,6 +17,14 @@ func IsSliceScalar(subject any) bool {
 	return IsSlicePrimitive(subject) || IsSlicePrimitiveTypeDef(subject)
 }
 
+// IsSliceInteger returns true if the supplied subject is a slice of integers.
+func IsSliceInteger(subject any) bool {
+	if !IsSlice(subject) {
+		return false
+	}
+	return IsIntegerType(reflect.TypeOf(subject).Elem())
+}
+
 // sliceElementKind returns the [reflect.Kind] of the supplied slice of
 // scalar's elements.
 func sliceElementKind(subject any) reflect.Kind {
