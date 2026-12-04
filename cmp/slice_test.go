@@ -642,53 +642,53 @@ func TestCompare_Slice_Scalar_Convert(t *testing.T) {
 	s43 := []string{"43"}
 	ba42 := [][]byte{[]byte("42")}
 	ba43 := [][]byte{[]byte("43")}
-	f3242 := []float32{42}
-	f3243 := []float32{43}
-	f6442 := []float64{42}
-	f6443 := []float64{43}
+	f32_42 := []float32{42}
+	f32_43 := []float32{43}
+	f64_42 := []float64{42}
+	f64_43 := []float64{43}
 
 	pairs := [][2]any{
 		{i42, i43},
 		{i42, u43},
 		{i42, s43},
 		{i42, ba43},
-		{i42, f3243},
-		{i42, f6443},
+		{i42, f32_43},
+		{i42, f64_43},
 
 		{u42, i43},
 		{u42, u43},
 		{u42, s43},
 		{u42, ba43},
-		{u42, f3243},
-		{u42, f6443},
+		{u42, f32_43},
+		{u42, f64_43},
 
 		{s42, i43},
 		{s42, u43},
 		{s42, s43},
 		{s42, ba43},
-		{s42, f3243},
-		{s42, f6443},
+		{s42, f32_43},
+		{s42, f64_43},
 
 		{ba42, i43},
 		{ba42, u43},
 		{ba42, s43},
 		{ba42, ba43},
-		{ba42, f3243},
-		{ba42, f6443},
+		{ba42, f32_43},
+		{ba42, f64_43},
 
-		{f3242, i43},
-		{f3242, u43},
-		{f3242, s43},
-		{f3242, ba43},
-		{f3242, f3243},
-		{f3242, f6443},
+		{f32_42, i43},
+		{f32_42, u43},
+		{f32_42, s43},
+		{f32_42, ba43},
+		{f32_42, f32_43},
+		{f32_42, f64_43},
 
-		{f6442, i43},
-		{f6442, u43},
-		{f6442, s43},
-		{f6442, ba43},
-		{f6442, f3243},
-		{f6442, f6443},
+		{f64_42, i43},
+		{f64_42, u43},
+		{f64_42, s43},
+		{f64_42, ba43},
+		{f64_42, f32_43},
+		{f64_42, f64_43},
 	}
 	for _, pair := range pairs {
 		a := pair[0]
@@ -768,53 +768,53 @@ func TestEqual_Slice_Scalar_Convert(t *testing.T) {
 	s43 := []string{"43"}
 	ba42 := [][]byte{[]byte("42")}
 	ba43 := [][]byte{[]byte("43")}
-	f3242 := []float32{42}
-	f3243 := []float32{43}
-	f6442 := []float64{42}
-	f6443 := []float64{43}
+	f32_42 := []float32{42}
+	f32_43 := []float32{43}
+	f64_42 := []float64{42}
+	f64_43 := []float64{43}
 
 	pairs := [][2]any{
 		{i42, i43},
 		{i42, u43},
 		{i42, s43},
 		{i42, ba43},
-		{i42, f3243},
-		{i42, f6443},
+		{i42, f32_43},
+		{i42, f64_43},
 
 		{u42, i43},
 		{u42, u43},
 		{u42, s43},
 		{u42, ba43},
-		{u42, f3243},
-		{u42, f6443},
+		{u42, f32_43},
+		{u42, f64_43},
 
 		{s42, i43},
 		{s42, u43},
 		{s42, s43},
 		{s42, ba43},
-		{s42, f3243},
-		{s42, f6443},
+		{s42, f32_43},
+		{s42, f64_43},
 
 		{ba42, i43},
 		{ba42, u43},
 		{ba42, s43},
 		{ba42, ba43},
-		{ba42, f3243},
-		{ba42, f6443},
+		{ba42, f32_43},
+		{ba42, f64_43},
 
-		{f3242, i43},
-		{f3242, u43},
-		{f3242, s43},
-		{f3242, ba43},
-		{f3242, f3243},
-		{f3242, f6443},
+		{f32_42, i43},
+		{f32_42, u43},
+		{f32_42, s43},
+		{f32_42, ba43},
+		{f32_42, f32_43},
+		{f32_42, f64_43},
 
-		{f6442, i43},
-		{f6442, u43},
-		{f6442, s43},
-		{f6442, ba43},
-		{f6442, f3243},
-		{f6442, f6443},
+		{f64_42, i43},
+		{f64_42, u43},
+		{f64_42, s43},
+		{f64_42, ba43},
+		{f64_42, f32_43},
+		{f64_42, f64_43},
 	}
 	for _, pair := range pairs {
 		a := pair[0]
@@ -843,14 +843,28 @@ func TestEqual_Slice_Scalar_Convert(t *testing.T) {
 	// thing is a slice of string or integer, Compare uses bool-sort logic.
 	i0 := []int{0}
 	i1 := []int{1}
-	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
-	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
+	u0 := []uint{0}
+	u1 := []uint{1}
 
 	assert.True(cmp.Equal([]bool{false}, i0))
+	assert.True(cmp.Equal(i0, []bool{false}))
 	assert.False(cmp.Equal([]bool{true}, i0))
+	assert.False(cmp.Equal(i0, []bool{true}))
 	assert.True(cmp.Equal([]bool{true}, i1))
+	assert.True(cmp.Equal(i1, []bool{true}))
 	assert.False(cmp.Equal([]bool{false}, i1))
+	assert.False(cmp.Equal(i1, []bool{false}))
 
+	assert.True(cmp.Equal([]bool{false}, u0))
+	assert.True(cmp.Equal(u0, []bool{false}))
+	assert.False(cmp.Equal([]bool{true}, u0))
+	assert.False(cmp.Equal(u0, []bool{true}))
+	assert.True(cmp.Equal([]bool{true}, u1))
+	assert.True(cmp.Equal(u1, []bool{true}))
+	assert.False(cmp.Equal([]bool{false}, u1))
+	assert.False(cmp.Equal(u1, []bool{false}))
+
+	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
 	for _, sTruthy := range sTruthyVals {
 		assert.True(cmp.Equal([]bool{true}, []string{sTruthy}))
 		assert.False(cmp.Equal([]bool{false}, []string{sTruthy}))
@@ -859,6 +873,7 @@ func TestEqual_Slice_Scalar_Convert(t *testing.T) {
 		assert.False(cmp.Equal([]string{sTruthy}, []bool{false}))
 	}
 
+	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
 	for _, sFalsy := range sFalsyVals {
 		assert.True(cmp.Equal([]bool{false}, []string{sFalsy}))
 		assert.False(cmp.Equal([]bool{true}, []string{sFalsy}))

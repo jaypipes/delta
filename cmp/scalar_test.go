@@ -610,6 +610,224 @@ func TestComparable_Scalar_String(t *testing.T) {
 	}
 }
 
+func TestCompare_Scalar_NoConvert(t *testing.T) {
+	assert := assert.New(t)
+
+	i42 := int(42)
+	i43 := int(43)
+	i8_43 := int8(43)
+	i16_43 := int16(43)
+	i32_43 := int32(43)
+	i64_43 := int64(43)
+	u42 := uint(42)
+	u43 := uint(43)
+	u8_43 := uint8(43)
+	u16_43 := uint16(43)
+	u32_43 := uint32(43)
+	u64_43 := uint64(43)
+
+	s42 := "42"
+	s43 := "43"
+	ba42 := []byte("42")
+	ba43 := []byte("43")
+	f32_42 := float32(42)
+	f32_43 := float32(43)
+	f64_42 := float64(42)
+	f64_43 := float64(43)
+
+	// Integers are first cast to the largest size of their sign and then
+	// compared.
+	pairs := [][2]any{
+		{i42, i43},
+		{i42, i8_43},
+		{i42, i16_43},
+		{i42, i32_43},
+		{i42, i64_43},
+		{i42, u43},
+		{i42, u8_43},
+		{i42, u16_43},
+		{i42, u32_43},
+		{i42, u64_43},
+		{i42, f32_43},
+		{i42, f64_43},
+
+		{u42, u43},
+		{u42, u8_43},
+		{u42, u16_43},
+		{u42, u32_43},
+		{u42, u64_43},
+		{u42, i43},
+		{u42, i8_43},
+		{u42, i16_43},
+		{u42, i32_43},
+		{u42, i64_43},
+		{u42, f32_43},
+		{u42, f64_43},
+
+		{f32_42, i43},
+		{f32_42, i8_43},
+		{f32_42, i16_43},
+		{f32_42, i32_43},
+		{f32_42, i64_43},
+		{f32_42, u43},
+		{f32_42, u8_43},
+		{f32_42, u16_43},
+		{f32_42, u32_43},
+		{f32_42, u64_43},
+		{f32_42, f32_43},
+		{f32_42, f64_43},
+
+		{f64_42, i43},
+		{f64_42, i8_43},
+		{f64_42, i16_43},
+		{f64_42, i32_43},
+		{f64_42, i64_43},
+		{f64_42, u43},
+		{f64_42, u8_43},
+		{f64_42, u16_43},
+		{f64_42, u32_43},
+		{f64_42, u64_43},
+		{f64_42, f32_43},
+		{f64_42, f64_43},
+	}
+	for _, pair := range pairs {
+		a := pair[0]
+		b := pair[1]
+		assert.Equal(
+			-1,
+			cmp.Compare(a, b, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return -1",
+				a, a, b, b,
+			),
+		)
+		// Compare is transitive, so if we reverse the arguments we should
+		// get 1 instead of -1.
+		assert.Equal(
+			1,
+			cmp.Compare(b, a, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 1",
+				b, b, a, a,
+			),
+		)
+
+		// But integers and floats are not type castable to strings or
+		// bytearrays and calling Compare will always return 0.
+		assert.Equal(
+			0,
+			cmp.Compare(a, s43, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 0",
+				a, a, s43, s43,
+			),
+		)
+		assert.Equal(
+			0,
+			cmp.Compare(s43, a, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 0",
+				s43, s43, a, a,
+			),
+		)
+		assert.Equal(
+			0,
+			cmp.Compare(a, ba43, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 0",
+				a, a, ba43, ba43,
+			),
+		)
+		assert.Equal(
+			0,
+			cmp.Compare(ba43, a, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 0",
+				ba43, ba43, a, a,
+			),
+		)
+
+		// Bools are never comparable to integers or floats when using no
+		// convert, and calling Compare will always return 0.
+		assert.Equal(
+			0,
+			cmp.Compare(a, true, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 0",
+				a, a, true, true,
+			),
+		)
+		assert.Equal(
+			0,
+			cmp.Compare(true, a, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 0",
+				true, true, a, a,
+			),
+		)
+	}
+
+	// Strings are always good to Compare with bytearrays
+	pairs = [][2]any{
+		{s42, s43},
+		{ba42, s43},
+		{ba42, ba43},
+	}
+	for _, pair := range pairs {
+		a := pair[0]
+		b := pair[1]
+		assert.Equal(
+			-1,
+			cmp.Compare(a, b, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return -1",
+				a, a, b, b,
+			),
+		)
+		// Compare is transitive, so if we reverse the arguments we should
+		// get 1 instead of -1.
+		assert.Equal(
+			1,
+			cmp.Compare(b, a, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 1",
+				b, b, a, a,
+			),
+		)
+
+		// Bools are never comparable to strings or bytearrays when using no
+		// convert, and calling Compare will always return 0.
+		assert.Equal(
+			0,
+			cmp.Compare(a, true, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 0",
+				a, a, true, true,
+			),
+		)
+		assert.Equal(
+			0,
+			cmp.Compare(true, a, cmp.NoConvert),
+			fmt.Sprintf(
+				"expected Compare [no convert] %v (%T) and "+
+					"%v (%T) to return 0",
+				true, true, a, a,
+			),
+		)
+	}
+}
+
 func TestCompare_Scalar_Convert(t *testing.T) {
 	assert := assert.New(t)
 
@@ -622,53 +840,53 @@ func TestCompare_Scalar_Convert(t *testing.T) {
 	s43 := "43"
 	ba42 := []byte("42")
 	ba43 := []byte("43")
-	f3242 := float32(42)
-	f3243 := float32(43)
-	f6442 := float64(42)
-	f6443 := float64(43)
+	f32_42 := float32(42)
+	f32_43 := float32(43)
+	f64_42 := float64(42)
+	f64_43 := float64(43)
 
 	pairs := [][2]any{
 		{i42, i43},
 		{i42, u43},
 		{i42, s43},
 		{i42, ba43},
-		{i42, f3243},
-		{i42, f6443},
+		{i42, f32_43},
+		{i42, f64_43},
 
 		{u42, i43},
 		{u42, u43},
 		{u42, s43},
 		{u42, ba43},
-		{u42, f3243},
-		{u42, f6443},
+		{u42, f32_43},
+		{u42, f64_43},
 
 		{s42, i43},
 		{s42, u43},
 		{s42, s43},
 		{s42, ba43},
-		{s42, f3243},
-		{s42, f6443},
+		{s42, f32_43},
+		{s42, f64_43},
 
 		{ba42, i43},
 		{ba42, u43},
 		{ba42, s43},
 		{ba42, ba43},
-		{ba42, f3243},
-		{ba42, f6443},
+		{ba42, f32_43},
+		{ba42, f64_43},
 
-		{f3242, i43},
-		{f3242, u43},
-		{f3242, s43},
-		{f3242, ba43},
-		{f3242, f3243},
-		{f3242, f6443},
+		{f32_42, i43},
+		{f32_42, u43},
+		{f32_42, s43},
+		{f32_42, ba43},
+		{f32_42, f32_43},
+		{f32_42, f64_43},
 
-		{f6442, i43},
-		{f6442, u43},
-		{f6442, s43},
-		{f6442, ba43},
-		{f6442, f3243},
-		{f6442, f6443},
+		{f64_42, i43},
+		{f64_42, u43},
+		{f64_42, s43},
+		{f64_42, ba43},
+		{f64_42, f32_43},
+		{f64_42, f64_43},
 	}
 	for _, pair := range pairs {
 		a := pair[0]
@@ -747,53 +965,53 @@ func TestEqual_Scalar_Convert(t *testing.T) {
 	s43 := "43"
 	ba42 := []byte("42")
 	ba43 := []byte("43")
-	f3242 := float32(42)
-	f3243 := float32(43)
-	f6442 := float64(42)
-	f6443 := float64(43)
+	f32_42 := float32(42)
+	f32_43 := float32(43)
+	f64_42 := float64(42)
+	f64_43 := float64(43)
 
 	pairs := [][2]any{
 		{i42, i43},
 		{i42, u43},
 		{i42, s43},
 		{i42, ba43},
-		{i42, f3243},
-		{i42, f6443},
+		{i42, f32_43},
+		{i42, f64_43},
 
 		{u42, i43},
 		{u42, u43},
 		{u42, s43},
 		{u42, ba43},
-		{u42, f3243},
-		{u42, f6443},
+		{u42, f32_43},
+		{u42, f64_43},
 
 		{s42, i43},
 		{s42, u43},
 		{s42, s43},
 		{s42, ba43},
-		{s42, f3243},
-		{s42, f6443},
+		{s42, f32_43},
+		{s42, f64_43},
 
 		{ba42, i43},
 		{ba42, u43},
 		{ba42, s43},
 		{ba42, ba43},
-		{ba42, f3243},
-		{ba42, f6443},
+		{ba42, f32_43},
+		{ba42, f64_43},
 
-		{f3242, i43},
-		{f3242, u43},
-		{f3242, s43},
-		{f3242, ba43},
-		{f3242, f3243},
-		{f3242, f6443},
+		{f32_42, i43},
+		{f32_42, u43},
+		{f32_42, s43},
+		{f32_42, ba43},
+		{f32_42, f32_43},
+		{f32_42, f64_43},
 
-		{f6442, i43},
-		{f6442, u43},
-		{f6442, s43},
-		{f6442, ba43},
-		{f6442, f3243},
-		{f6442, f6443},
+		{f64_42, i43},
+		{f64_42, u43},
+		{f64_42, s43},
+		{f64_42, ba43},
+		{f64_42, f32_43},
+		{f64_42, f64_43},
 	}
 	for _, pair := range pairs {
 		a := pair[0]
@@ -822,14 +1040,28 @@ func TestEqual_Scalar_Convert(t *testing.T) {
 	// string or integer, Equal uses bool-comparison logic.
 	i0 := int(0)
 	i1 := int(1)
-	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
-	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
+	u0 := uint(0)
+	u1 := uint(1)
 
 	assert.True(cmp.Equal(false, i0))
 	assert.False(cmp.Equal(true, i0))
 	assert.True(cmp.Equal(true, i1))
 	assert.False(cmp.Equal(false, i1))
+	assert.True(cmp.Equal(i0, false))
+	assert.False(cmp.Equal(i0, true))
+	assert.True(cmp.Equal(i1, true))
+	assert.False(cmp.Equal(i1, false))
 
+	assert.True(cmp.Equal(false, u0))
+	assert.False(cmp.Equal(true, u0))
+	assert.True(cmp.Equal(true, u1))
+	assert.False(cmp.Equal(false, u1))
+	assert.True(cmp.Equal(u0, false))
+	assert.False(cmp.Equal(u0, true))
+	assert.True(cmp.Equal(u1, true))
+	assert.False(cmp.Equal(u1, false))
+
+	sTruthyVals := []string{"t", "T", "true", "1", "TRUE", "True"}
 	for _, sTruthy := range sTruthyVals {
 		assert.True(cmp.Equal(true, sTruthy))
 		assert.False(cmp.Equal(false, sTruthy))
@@ -838,6 +1070,7 @@ func TestEqual_Scalar_Convert(t *testing.T) {
 		assert.False(cmp.Equal(sTruthy, false))
 	}
 
+	sFalsyVals := []string{"f", "F", "false", "0", "FALSE", "False"}
 	for _, sFalsy := range sFalsyVals {
 		assert.True(cmp.Equal(false, sFalsy))
 		assert.False(cmp.Equal(true, sFalsy))

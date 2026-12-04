@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestComparable_Record_Map_StringKey(t *testing.T) {
+func TestComparable_Record_Map_StringKey_ScalarValue(t *testing.T) {
 	type tc struct {
 		a    any
 		b    any
@@ -193,7 +193,7 @@ func TestComparable_Record_Map_StringKey(t *testing.T) {
 	}
 }
 
-func TestComparable_Record_Map_IntKey(t *testing.T) {
+func TestComparable_Record_Map_IntKey_ScalarValue(t *testing.T) {
 	type tc struct {
 		a    any
 		b    any
@@ -348,6 +348,419 @@ func TestComparable_Record_Map_IntKey(t *testing.T) {
 		cases,
 		tc{
 			a: map[int]string{1: "b"}, b: map[int]bool{1: false},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+
+	assert := assert.New(t)
+	for _, c := range cases {
+		got := cmp.Comparable(c.a, c.b, c.opts...)
+		assert.Equal(
+			c.exp, got,
+			fmt.Sprintf(
+				"expected %t for %v (%T) and %v (%T) "+
+					"comparable using options %s",
+				c.exp, c.a, c.a, c.b, c.b, c.opts.String(),
+			),
+		)
+		// Comparable is transitive, so reverse the argument order and verify
+		// same result.
+		got = cmp.Comparable(c.b, c.a, c.opts...)
+		assert.Equal(
+			c.exp, got,
+			fmt.Sprintf(
+				"expected %t for %v (%T) and %v (%T) "+
+					"comparable using options %s",
+				c.exp, c.b, c.b, c.a, c.a, c.opts.String(),
+			),
+		)
+	}
+}
+
+func TestComparable_Record_Map_FloatKey_ScalarValue(t *testing.T) {
+	type tc struct {
+		a    any
+		b    any
+		opts cmp.OptionList
+		exp  bool
+	}
+	cases := []tc{}
+
+	// Map of float to string can always be compared to map of float to
+	// string.
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]string{1: "b"},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]string{1: "b"},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]string{1: "b"},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64]string{1: "b"},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64]string{1: "b"},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64]string{1: "b"},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
+	// bytearray comparable to string regardless of options.
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32][]byte{1: []byte("b")},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32][]byte{1: []byte("b")},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32][]byte{1: []byte("b")},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64][]byte{1: []byte("b")},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64][]byte{1: []byte("b")},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64][]byte{1: []byte("b")},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
+
+	// Map of float to string can be compared to float of int to int as long
+	// as the no cast or no convert options are passed.
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]int{1: 1},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]int{1: 1},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]int{1: 1},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64]int{1: 1},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64]int{1: 1},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float64]int{1: 1},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+
+	// Map of float to string can be compared to map of float to float as long
+	// as the no cast or no convert options are passed.
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]float32{1: 1.0},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]float32{1: 1.0},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float32]string{1: "b"}, b: map[float32]float32{1: 1.0},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float32]float64{1: 1.0},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float32]float64{1: 1.0},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[float64]string{1: "b"}, b: map[float32]float64{1: 1.0},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+
+	assert := assert.New(t)
+	for _, c := range cases {
+		got := cmp.Comparable(c.a, c.b, c.opts...)
+		assert.Equal(
+			c.exp, got,
+			fmt.Sprintf(
+				"expected %t for %v (%T) and %v (%T) "+
+					"comparable using options %s",
+				c.exp, c.a, c.a, c.b, c.b, c.opts.String(),
+			),
+		)
+		// Comparable is transitive, so reverse the argument order and verify
+		// same result.
+		got = cmp.Comparable(c.b, c.a, c.opts...)
+		assert.Equal(
+			c.exp, got,
+			fmt.Sprintf(
+				"expected %t for %v (%T) and %v (%T) "+
+					"comparable using options %s",
+				c.exp, c.b, c.b, c.a, c.a, c.opts.String(),
+			),
+		)
+	}
+}
+
+func TestComparable_Record_Map_BoolKey_ScalarValue(t *testing.T) {
+	type tc struct {
+		a    any
+		b    any
+		opts cmp.OptionList
+		exp  bool
+	}
+	cases := []tc{}
+
+	// Map of bool to string can always be compared to map of bool to
+	// string.
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]string{true: "b"},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]string{true: "b"},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]string{true: "b"},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
+	// bytearray comparable to string regardless of options.
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool][]byte{true: []byte("b")},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool][]byte{true: []byte("b")},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool][]byte{true: []byte("b")},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  true,
+		},
+	)
+
+	// Map of bool to string can be compared to map of bool to int as long
+	// as the no cast or no convert options are passed.
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]int{true: 1},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]int{true: 1},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]int{true: 1},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+
+	// Map of bool to string can be compared to map of bool to float as
+	// long as the no cast or no convert options are passed.
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]float32{true: 1.0},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]float32{true: 1.0},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]float32{true: 1.0},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]float64{true: 1.0},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]float64{true: 1.0},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]float64{true: 1.0},
+			opts: []cmp.Option{cmp.NoConvert},
+			exp:  false,
+		},
+	)
+
+	// Map of bool to string can be compared to map of bool to bool as
+	// long as the no cast or no convert options are passed.
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]bool{true: false},
+			exp: true,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]bool{true: false},
+			opts: []cmp.Option{cmp.NoCast},
+			exp:  false,
+		},
+	)
+	cases = append(
+		cases,
+		tc{
+			a: map[bool]string{true: "b"}, b: map[bool]bool{true: false},
 			opts: []cmp.Option{cmp.NoConvert},
 			exp:  false,
 		},

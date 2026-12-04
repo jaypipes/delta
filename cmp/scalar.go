@@ -24,9 +24,6 @@ func comparableScalars(a any, b any, opts Options) bool {
 	}
 }
 
-// comparableScalarsNoCast returns true if the two supplied scalars are
-// comparable with no type casting subjects to the greatest size of the
-// underlying Go type before comparison.
 func comparableScalarsNoCast(a any, b any) bool {
 	switch a.(type) {
 	case int:
@@ -103,8 +100,6 @@ func comparableScalarsNoCast(a any, b any) bool {
 	return false
 }
 
-// comparableScalarsNoConvert returns true if the two supplied primitives
-// are comparable with type casting but no type conversion.
 func comparableScalarsCast(a any, b any) bool {
 	switch a.(type) {
 	case
@@ -163,11 +158,6 @@ func compareBool(a, b bool) int {
 	}
 }
 
-// compareScalarsNoCast returns 0 if the value of the supplied primitives are
-// equal or not comparable, -1 if the value of a is less than b and 1 if the
-// value of a is greater than b.
-//
-// No type casting up to the largest size of the underlying type is done.
 func compareScalarsNoCast(a any, b any) int {
 	switch a := a.(type) {
 	case int:
@@ -248,9 +238,6 @@ func compareScalarsNoCast(a any, b any) int {
 	return 0
 }
 
-// compareScalarsCast returns 0 if the two supplied primitives are equal with
-// type casting to the greatest size of the underlying Go type, -1 if the value
-// of a is less than b and 1 if the value of a is greater than b.
 func compareScalarsCast(a any, b any) int {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
@@ -299,9 +286,6 @@ func compareScalarsCast(a any, b any) int {
 	return 0
 }
 
-// compareScalarsConvert returns 0 if the two supplied primitives are equal
-// with type conversion, -1 if the value of a is less than b and 1 if the value
-// of a is greater than b.
 func compareScalarsConvert(a any, b any, opts Options) int {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
@@ -433,9 +417,6 @@ func equalScalars(a any, b any, opts Options) bool {
 	}
 }
 
-// equalScalarsNoCast returns true if the two supplied primitives are equal
-// with no type casting up to the largest size of the underlying type before
-// comparison.
 func equalScalarsNoCast(a any, b any) bool {
 	switch a := a.(type) {
 	case int:
@@ -518,8 +499,6 @@ func equalScalarsNoCast(a any, b any) bool {
 	return false
 }
 
-// equalScalarsCast returns true if the two supplied primitives are equal with
-// type casting to the greatest size of the underlying Go type.
 func equalScalarsCast(a any, b any) bool {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
@@ -564,8 +543,6 @@ func equalScalarsCast(a any, b any) bool {
 	return false
 }
 
-// equalScalarsConvert returns true if the two supplied primitives are equal
-// with type conversion.
 func equalScalarsConvert(a any, b any, opts Options) bool {
 	switch a := a.(type) {
 	case int, int8, int16, int32, int64:
@@ -604,7 +581,7 @@ func equalScalarsConvert(a any, b any, opts Options) bool {
 			}
 			return au == uint64(bu)
 		case bool:
-			return (au == uint64(0)) == b
+			return (au == uint64(0)) != b
 		}
 	case float32, float64:
 		af, _ := cast.ToFloat64(a)
