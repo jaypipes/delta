@@ -7,6 +7,9 @@ require (
 	github.com/jaypipes/delta v0.0.0-20261127183250-6869ef3f9088
 )
 
-require github.com/stretchr/testify v1.12.1 // indirect
+require (
+	github.com/samber/lo v1.53.0 // indirect
+	golang.org/x/text v0.22.0 // indirect
+)
 
 replace github.com/jaypipes/delta => ..

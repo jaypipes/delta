@@ -35,3 +35,4 @@ go-vet: ## Run go vet against code.
 .PHONY: go-mod-tidy
 go-mod-tidy: ## Run go mod tidy against the repository.
 	go mod tidy
+	@cd bench/cmp; go mod tidy; cd ../..

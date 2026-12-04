@@ -150,7 +150,12 @@ func comparableTypesConvert(a reflect.Type, b reflect.Type) bool {
 		}
 	case reflect.Slice:
 		switch bk {
-		case reflect.String:
+		case
+			reflect.String,
+			reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64,
+			reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64,
+			reflect.Float32, reflect.Float64,
+			reflect.Bool:
 			return a.Elem().Kind() == reflect.Uint8
 		case reflect.Slice:
 			return comparableTypesConvert(a.Elem(), b.Elem())
