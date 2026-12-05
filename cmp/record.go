@@ -37,6 +37,14 @@ func compareRecords(a any, b any, opts Options) int {
 // equalRecords returns true if the two supplied records are equal per the
 // supplied Options.
 func equalRecords(a any, b any, opts Options) bool {
+	aIsMap := types.IsMap(a)
+	bIsMap := types.IsMap(b)
+	if aIsMap && bIsMap {
+		if !comparableMaps(a, b, opts) {
+			return false
+		}
+		return equalMaps(a, b, opts)
+	}
 	// TODO
 	return false
 }

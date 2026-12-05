@@ -2,6 +2,7 @@ package cmp_test
 
 import (
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/jaypipes/delta/cmp"
@@ -1078,4 +1079,35 @@ func TestEqual_Scalar_Convert(t *testing.T) {
 		// get the same value
 		assert.False(cmp.Equal(sFalsy, true))
 	}
+}
+
+func TestEqual_DeepEqual(t *testing.T) {
+	assert := assert.New(t)
+
+	s := "foo"
+	ba := []byte("foo")
+
+	// reflect.DeepEqual considers a string and a []byte with the same value as
+	// different. delta.cmp.Equal always considers them the same.
+	assert.False(reflect.DeepEqual(s, ba))
+	assert.True(cmp.Equal(s, ba, cmp.NoCast))
+	assert.True(cmp.Equal(s, ba, cmp.NoConvert))
+	assert.True(cmp.Equal(s, ba))
+
+	// reflect.DeepEqual considers a string and a type definition of the same
+	// string value to be different. delta.cmp.Equal considers them the same as
+	// long as NoResolveTypeDef is not passed.
+	type stringType string
+	std := stringType("foo")
+	assert.False(reflect.DeepEqual(s, std))
+	assert.False(cmp.Equal(s, std, cmp.NoResolveTypeDef))
+	assert.True(cmp.Equal(s, std, cmp.NoCast))
+	assert.True(cmp.Equal(s, std, cmp.NoConvert))
+	assert.True(cmp.Equal(s, std))
+
+	assert.False(reflect.DeepEqual(ba, std))
+	assert.False(cmp.Equal(ba, std, cmp.NoResolveTypeDef))
+	assert.True(cmp.Equal(ba, std, cmp.NoCast))
+	assert.True(cmp.Equal(ba, std, cmp.NoConvert))
+	assert.True(cmp.Equal(ba, std))
 }

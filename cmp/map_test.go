@@ -1223,3 +1223,131 @@ func TestCompare_Map_KeyValueDiffs(t *testing.T) {
 		),
 	)
 }
+
+func TestEqual_Map_KeyValueDiffs(t *testing.T) {
+	assert := assert.New(t)
+
+	s1 := map[string]string{
+		"a": "a",
+		"b": "b",
+	}
+	s2 := map[string]string{
+		"a": "b",
+		"b": "a",
+	}
+	s3 := map[string]string{
+		"b": "b",
+		"a": "a",
+	}
+	s4 := map[string]string{
+		"b": "a",
+		"a": "b",
+	}
+
+	// The keys of all above maps are the same, since the keys are not a sorted
+	// list. Equal sorts the list of map keys it gets for each map before
+	// comparing them, though.
+
+	// s1's values are less than s2's values.
+	assert.False(
+		cmp.Equal(s1, s2),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return false",
+			s1, s1, s2, s2,
+		),
+	)
+	assert.False(
+		cmp.Equal(s2, s1),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return false",
+			s2, s2, s1, s1,
+		),
+	)
+	// s1's values are equal to s3's values.
+	assert.True(
+		cmp.Equal(s1, s3),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return true",
+			s1, s1, s3, s3,
+		),
+	)
+	assert.True(
+		cmp.Equal(s3, s1),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return true",
+			s3, s3, s1, s1,
+		),
+	)
+	// s1's values are less than s4's values.
+	assert.False(
+		cmp.Equal(s1, s4),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return false",
+			s1, s1, s4, s4,
+		),
+	)
+	assert.False(
+		cmp.Equal(s4, s1),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return false",
+			s4, s4, s1, s1,
+		),
+	)
+
+	s5 := map[int]bool{
+		0: true,
+		1: false,
+	}
+
+	s6 := map[int]bool{
+		0: true,
+		1: false,
+		2: true,
+	}
+
+	s7 := map[int]bool{
+		1: true,
+		2: false,
+		3: true,
+	}
+	// s5 has a different number of keys than s6
+	assert.False(
+		cmp.Equal(s5, s6),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return false",
+			s5, s5, s6, s6,
+		),
+	)
+	assert.False(
+		cmp.Equal(s6, s5),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return false",
+			s6, s6, s5, s5,
+		),
+	)
+	// s6 has the same number of keys but different set of key values than s7
+	assert.False(
+		cmp.Equal(s6, s7),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return false",
+			s7, s7, s7, s7,
+		),
+	)
+	assert.False(
+		cmp.Equal(s7, s6),
+		fmt.Sprintf(
+			"expected Equal %v (%T) and "+
+				"%v (%T) to return false",
+			s7, s7, s6, s6,
+		),
+	)
+}

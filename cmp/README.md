@@ -1,5 +1,5 @@
-Package `cmp` contains functions for determining if two things are comparable,
-and comparing those things for equality and sorting.
+Package `cmp` contains functions for efficiently determining if two things are
+comparable, and comparing those things for equality and sorting.
 
 * [Comparable](#comparable)
 * [Equal](#equal)
@@ -11,11 +11,11 @@ and comparing those things for equality and sorting.
 Use `Comparable` to determine if two subjects are comparable to each other.
 
 Returns `true` if  subjects `a` and `b` are comparable to each other given any
-specified [options](#compare-options).
+specified [`Option`s](#compare-options).
 
 > [!NOTE]
 > `Comparable` is transitive: if `a` is comparable to `b`, then `b` must be
-> compraable to `a`.
+> comparable to `a`.
 
 When determining comparability between subjects, `Comparable` uses the
 following heuristics.
